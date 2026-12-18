@@ -1,0 +1,362 @@
+[
+  {
+    "id": "light-red",
+    "name": "Chile Normal",
+    "dot": "#fecaca",
+    "vars": {
+      "--bg-top": "#fff5f5",
+      "--bg-bottom": "#fee2e2",
+      "--surface": "#ffffff",
+      "--surface-hover": "#fff1f2",
+      "--border": "#fecaca",
+      "--accent": "#dc2626",
+      "--accent-hover": "#b91c1c",
+      "--logo-start": "#ef4444",
+      "--logo-end": "#b91c1c",
+      "--text-main": "#450a0a",
+      "--text-muted": "#991b1b"
+    }
+  },
+  {
+    "id": "soft-rose",
+    "name": "Soft Rose",
+    "dot": "#fda4af",
+    "vars": {
+      "--bg-top": "#fff1f2",
+      "--bg-bottom": "#ffe4e6",
+      "--surface": "#ffffff",
+      "--surface-hover": "#fff5f7",
+      "--border": "#fda4af",
+      "--accent": "#e11d48",
+      "--accent-hover": "#be123c",
+      "--logo-start": "#fb7185",
+      "--logo-end": "#be123c",
+      "--text-main": "#4c0519",
+      "--text-muted": "#9f1239"
+    }
+  },
+  {
+    "id": "slate",
+    "name": "Slate",
+    "dot": "#334155",
+    "vars": {
+      "--bg-top": "#1e293b",
+      "--bg-bottom": "#0f172a",
+      "--surface": "#1e293b",
+      "--surface-hover": "#334155",
+      "--border": "#334155",
+      "--accent": "#ef4444",
+      "--accent-hover": "#dc2626",
+      "--logo-start": "#f87171",
+      "--logo-end": "#ef4444",
+      "--text-main": "#f8fafc",
+      "--text-muted": "#cbd5e1"
+    }
+  },
+  {
+    "id": "femme",
+    "name": "Femme",
+    "dot": "#f472b6",
+    "vars": {
+      "--bg-top": "#fdf2f8",
+      "--bg-bottom": "#fce7f3",
+      "--surface": "#ffffff",
+      "--surface-hover": "#fdf4ff",
+      "--border": "#f9a8d4",
+      "--accent": "#db2777",
+      "--accent-hover": "#be185d",
+      "--logo-start": "#f472b6",
+      "--logo-end": "#c026d3",
+      "--text-main": "#500724",
+      "--text-muted": "#9d174d"
+    }
+  },
+  {
+    "id": "amethyst",
+    "name": "Amethyst",
+    "dot": "#c084fc",
+    "vars": {
+      "--bg-top": "#faf5ff",
+      "--bg-bottom": "#f3e8ff",
+      "--surface": "#ffffff",
+      "--surface-hover": "#f5f3ff",
+      "--border": "#e9d5ff",
+      "--accent": "#9333ea",
+      "--accent-hover": "#7e22ce",
+      "--logo-start": "#a855f7",
+      "--logo-end": "#6b21a8",
+      "--text-main": "#3b0764",
+      "--text-muted": "#6b21a8"
+    }
+  },
+  {
+    "id": "aqua",
+    "name": "Aqua",
+    "dot": "linear-gradient(135deg, #22d3ee 0%, #0284c7 100%)",
+    "vars": {
+      "--bg-top": "#081b24",
+      "--bg-bottom": "#040e14",
+      "--surface": "#0d2733",
+      "--surface-hover": "#133647",
+      "--border": "#164e63",
+      "--accent": "#06b6d4",
+      "--accent-hover": "#22d3ee",
+      "--logo-start": "#67e8f9",
+      "--logo-end": "#0284c7",
+      "--text-main": "#ecfeff",
+      "--text-muted": "#67e8f9"
+    }
+  },
+  {
+    "id": "grayscale",
+    "name": "Grayscale",
+    "dot": "#9ca3af",
+    "vars": {
+      "--bg-top": "#f9fafb",
+      "--bg-bottom": "#e5e7eb",
+      "--surface": "#ffffff",
+      "--surface-hover": "#f3f4f6",
+      "--border": "#d1d5db",
+      "--accent": "#374151",
+      "--accent-hover": "#111827",
+      "--logo-start": "#4b5563",
+      "--logo-end": "#111827",
+      "--text-main": "#111827",
+      "--text-muted": "#4b5563"
+    }
+  },
+  {
+    "id": "earthy",
+    "name": "Earthy",
+    "dot": "#4d7c0f",
+    "vars": {
+      "--bg-top": "#f4f7f0",
+      "--bg-bottom": "#e3eadb",
+      "--surface": "#faf8f5",
+      "--surface-hover": "#f0ebe3",
+      "--border": "#cbbba8",
+      "--accent": "#b45309",
+      "--accent-hover": "#92400e",
+      "--logo-start": "#3f6212",
+      "--logo-end": "#b45309",
+      "--text-main": "#1f2d16",
+      "--text-muted": "#7c4a2d"
+    }
+  },
+  {
+    "id": "cotton-candy",
+    "name": "Cotton Candy",
+    "dot": "linear-gradient(135deg, #f9a8d4, #7dd3fc)",
+    "vars": {
+      "--bg-top": "#fdf2f8",
+      "--bg-bottom": "#e0f2fe",
+      "--surface": "#ffffff",
+      "--surface-hover": "#f8fafc",
+      "--border": "#fbcfe8",
+      "--accent": "#0ea5e9",
+      "--accent-hover": "#0284c7",
+      "--logo-start": "#f472b6",
+      "--logo-end": "#38bdf8",
+      "--text-main": "#3b2848",
+      "--text-muted": "#0369a1"
+    }
+  },
+  {
+    "id": "matrix",
+    "name": "Matrix",
+    "dot": "#22c55e",
+    "vars": {
+      "--bg-top": "#071209",
+      "--bg-bottom": "#020502",
+      "--surface": "#0a160c",
+      "--surface-hover": "#112615",
+      "--border": "#166534",
+      "--accent": "#22c55e",
+      "--accent-hover": "#4ade80",
+      "--logo-start": "#4ade80",
+      "--logo-end": "#15803d",
+      "--text-main": "#dcfce7",
+      "--text-muted": "#4ade80"
+    }
+  },
+  {
+    "id": "espresso",
+    "name": "Espresso",
+    "dot": "#78350f",
+    "vars": {
+      "--bg-top": "#faf6f2",
+      "--bg-bottom": "#ede4da",
+      "--surface": "#ffffff",
+      "--surface-hover": "#f7f1eb",
+      "--border": "#d6c5b3",
+      "--accent": "#78350f",
+      "--accent-hover": "#451a03",
+      "--logo-start": "#92400e",
+      "--logo-end": "#451a03",
+      "--text-main": "#291509",
+      "--text-muted": "#6f4e37"
+    }
+  },
+  {
+    "id": "bronze",
+    "name": "Bronze",
+    "dot": "linear-gradient(135deg, #d97706, #78350f)",
+    "vars": {
+      "--bg-top": "#231712",
+      "--bg-bottom": "#120b08",
+      "--surface": "#2b1d17",
+      "--surface-hover": "#3a271f",
+      "--border": "#573b2e",
+      "--accent": "#d97706",
+      "--accent-hover": "#f59e0b",
+      "--logo-start": "#fbbf24",
+      "--logo-end": "#b45309",
+      "--text-main": "#fef3c7",
+      "--text-muted": "#d6b08c"
+    }
+  },
+  {
+    "id": "pride",
+    "name": "Pride",
+    "dot": "linear-gradient(135deg, #ff2a54 0%, #ff8c00 20%, #ffd500 40%, #00d26a 60%, #0095ff 80%, #a855f7 100%)",
+    "vars": {
+      "--bg-top": "#12101a",
+      "--bg-bottom": "#08070d",
+      "--surface": "#181524",
+      "--surface-hover": "#221e33",
+      "--border": "#3b2f63",
+      "--accent": "#ec4899",
+      "--accent-hover": "#a855f7",
+      "--logo-start": "#ff2a54",
+      "--logo-end": "#a855f7",
+      "--text-main": "#f8fafc",
+      "--text-muted": "#cbd5e1"
+    }
+  },
+  {
+    "id": "lunar",
+    "name": "Lunar",
+    "dot": "linear-gradient(135deg, #94a3b8 0%, #7dd3fc 100%)",
+    "vars": {
+      "--bg-top": "#1e2329",
+      "--bg-bottom": "#111418",
+      "--surface": "#252b33",
+      "--surface-hover": "#2f3742",
+      "--border": "#3b4554",
+      "--accent": "#7dd3fc",
+      "--accent-hover": "#bae6fd",
+      "--logo-start": "#e2e8f0",
+      "--logo-end": "#7dd3fc",
+      "--text-main": "#f1f5f9",
+      "--text-muted": "#94a3b8"
+    }
+  },
+  {
+    "id": "lava",
+    "name": "Lava",
+    "dot": "linear-gradient(135deg, #991b1b 0%, #c2410c 55%, #b45309 100%)",
+    "vars": {
+      "--bg-top": "#1c0d0b",
+      "--bg-bottom": "#0d0403",
+      "--surface": "#261210",
+      "--surface-hover": "#361814",
+      "--border": "#69231b",
+      "--accent": "#b91c1c",
+      "--accent-hover": "#c2410c",
+      "--logo-start": "#dc2626",
+      "--logo-end": "#b45309",
+      "--text-main": "#fee2e2",
+      "--text-muted": "#f87171"
+    }
+  },
+  {
+    "id": "peppermint",
+    "name": "Peppermint",
+    "dot": "linear-gradient(135deg, #ef4444 0%, #34d399 100%)",
+    "vars": {
+      "--bg-top": "#f0fdf9",
+      "--bg-bottom": "#ccfbf1",
+      "--surface": "#ffffff",
+      "--surface-hover": "#fef2f2",
+      "--border": "#99f6e4",
+      "--accent": "#e11d48",
+      "--accent-hover": "#059669",
+      "--logo-start": "#e11d48",
+      "--logo-end": "#10b981",
+      "--text-main": "#064e3b",
+      "--text-muted": "#0f766e"
+    }
+  },
+  {
+    "id": "halloween",
+    "name": "Halloween",
+    "dot": "linear-gradient(135deg, #f97316 0%, #9333ea 100%)",
+    "vars": {
+      "--bg-top": "#140d1c",
+      "--bg-bottom": "#07040a",
+      "--surface": "#1c1226",
+      "--surface-hover": "#281936",
+      "--border": "#4c1d95",
+      "--accent": "#f97316",
+      "--accent-hover": "#9333ea",
+      "--logo-start": "#fb923c",
+      "--logo-end": "#a855f7",
+      "--text-main": "#fff7ed",
+      "--text-muted": "#c084fc"
+    }
+  },
+  {
+    "id": "fall",
+    "name": "Fall",
+    "dot": "linear-gradient(135deg, #dc2626 0%, #ea580c 50%, #eab308 100%)",
+    "vars": {
+      "--bg-top": "#fffbeb",
+      "--bg-bottom": "#fed7aa",
+      "--surface": "#ffffff",
+      "--surface-hover": "#fef3c7",
+      "--border": "#fdba74",
+      "--accent": "#ea580c",
+      "--accent-hover": "#dc2626",
+      "--logo-start": "#dc2626",
+      "--logo-end": "#eab308",
+      "--text-main": "#431407",
+      "--text-muted": "#9a3412"
+    }
+  },
+  {
+    "id": "winter",
+    "name": "Winter",
+    "dot": "linear-gradient(135deg, #38bdf8 0%, #1d4ed8 100%)",
+    "vars": {
+      "--bg-top": "#f8fafc",
+      "--bg-bottom": "#dbeafe",
+      "--surface": "#ffffff",
+      "--surface-hover": "#eff6ff",
+      "--border": "#bfdbfe",
+      "--accent": "#0284c7",
+      "--accent-hover": "#1d4ed8",
+      "--logo-start": "#0ea5e9",
+      "--logo-end": "#1e3a8a",
+      "--text-main": "#0f172a",
+      "--text-muted": "#475569"
+    }
+  },
+  {
+    "id": "game_boy",
+    "name": "Game Boy",
+    "dot": "linear-gradient(135deg, #8bac0f 0%, #0f380f 100%)",
+    "vars": {
+      "--bg-top": "#9bbc0f",
+      "--bg-bottom": "#8bac0f",
+      "--surface": "#a4c618",
+      "--surface-hover": "#8bac0f",
+      "--border": "#306230",
+      "--accent": "#306230",
+      "--accent-hover": "#0f380f",
+      "--logo-start": "#306230",
+      "--logo-end": "#0f380f",
+      "--text-main": "#0f380f",
+      "--text-muted": "#306230"
+    }
+  }
+]
