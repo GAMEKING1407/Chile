@@ -322,7 +322,7 @@ void SimpleHandler::OnBeforeClose(CefRefPtr<CefBrowser> browser)
       if (GetWindowPlacement(root_hwnd, &wp))
       {
         std::ofstream out(
-            "C:/Users/Penn/Desktop/Chile/chile_ui/window_state.bin",
+            "../chile_ui/window_state.bin",
             std::ios::binary);
         if (out.is_open())
         {
@@ -663,7 +663,7 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
     return true;
   }
 
-  const std::string base_dir = "file:///C:/Users/Penn/Desktop/Chile/chile_ui/";
+  const std::string base_dir = "../chile_ui/";
 
   if (url.rfind("chile://home", 0) == 0 ||
       url.rfind("chile://newtab", 0) == 0)

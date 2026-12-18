@@ -79,7 +79,7 @@ namespace
 
     void OnWindowCreated(CefRefPtr<CefWindow> window) override
     {
-      std::ifstream file("C:/Users/Penn/Desktop/Chile/chile_ui/icon.png",
+      std::ifstream file("../chile_ui/icon.png",
                          std::ios::binary | std::ios::ate);
       if (file.is_open())
       {
@@ -107,7 +107,7 @@ namespace
         if (hwnd)
         {
           std::ifstream in(
-              "C:/Users/Penn/Desktop/Chile/chile_ui/window_state.bin",
+              "../chile_ui/window_state.bin",
               std::ios::binary);
           WINDOWPLACEMENT wp = {};
           if (in.is_open() &&
@@ -201,7 +201,7 @@ void SimpleApp::OnContextInitialized()
   }
 
   CefRefPtr<CefBrowserView> shell_view = CefBrowserView::CreateBrowserView(
-      handler, "file:///C:/Users/Penn/Desktop/Chile/chile_ui/shell.html",
+      handler, "../chile_ui/shell.html",
       browser_settings, nullptr, nullptr,
       new SimpleBrowserViewDelegate(runtime_style, true));
 

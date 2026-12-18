@@ -33,7 +33,7 @@ namespace chile_adblock
         {
             std::vector<std::string> loaded;
             std::ifstream in(
-                "C:/Users/Penn/Desktop/Chile/chile_ui/json/ad_blocker.json");
+                "../chile_ui/`json/ad_blocker.json");
             if (in.is_open())
             {
                 std::stringstream buf;
