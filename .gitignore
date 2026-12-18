@@ -1,4 +1,13 @@
+﻿# Build & cache directories
+build/
+out/
+__pycache__/
+*.pyc
+*.pyo
+
+# Binaries & archives (hosted via GitHub Releases)
 *.tar
+*.zip
 *.dll
 *.lib
 *.pdb
@@ -6,8 +15,15 @@
 *.dat
 *.pak
 *.bin
-build/
-out/
+
+# CEF prebuilt binary & resource folders
 cef_binary_*/Release/
 cef_binary_*/Debug/
 cef_binary_*/Resources/
+cef_binary_*/build/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vs/
+*.user
