@@ -270,6 +270,24 @@
     }
   },
   {
+    "id": "ode_to_nana",
+    "name": "Ode to Nana",
+    "dot": "#181024",
+    "vars": {
+      "--bg-top": "#181024",
+      "--bg-bottom": "#0d0814",
+      "--surface": "#221733",
+      "--surface-hover": "#2d1f44",
+      "--border": "#4a326e",
+      "--accent": "#a855f7",
+      "--accent-hover": "#c084fc",
+      "--logo-start": "#d8b4fe",
+      "--logo-end": "#9333ea",
+      "--text-main": "#f5f3ff",
+      "--text-muted": "#c4b5fd"
+    }
+  },
+  {
     "id": "peppermint",
     "name": "Peppermint",
     "dot": "linear-gradient(135deg, #ef4444 0%, #34d399 100%)",

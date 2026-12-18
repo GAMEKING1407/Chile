@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Chile Browser</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      html,
+      body {
+        height: 84px;
+        min-height: 84px;
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+        background: var(--bg-bottom);
+        user-select: none;
+      }
+
+      .chrome-shell {
+        display: flex;
+        flex-direction: column;
+        height: 84px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      /* Top Tab Strip (38px) */
+      .tab-strip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 38px;
+        padding: 4px 10px 0 10px;
+        background: var(--bg-bottom);
+        overflow-x: auto;
+      }
+
+      .tab-strip::-webkit-scrollbar {
+        display: none;
+      }
+
+      .tab-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 34px;
+        min-width: 110px;
+        max-width: 210px;
+        padding: 0 10px 0 12px;
+        border-radius: 10px 10px 0 0;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid transparent;
+        border-bottom: none;
+        transition:
+          background-color 0.15s ease,
+          color 0.15s ease;
+      }
+
+      .tab-item:hover {
+        background: var(--surface-hover);
+        color: var(--text-main);
+      }
+
+      .tab-item.active {
+        background: var(--surface);
+        color: var(--text-main);
+        border-color: var(--border);
+        font-weight: 600;
+      }
+
+      .tab-title {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .tab-close {
+        width: 18px;
+        height: 18px;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 13px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .tab-close:hover {
+        background: var(--accent);
+        color: #ffffff;
+      }
+
+      .new-tab-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-main);
+        font-size: 18px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .new-tab-btn:hover {
+        background: var(--surface);
+        border-color: var(--border);
+      }
+
+      /* Navigation & Omnibox Bar (46px) */
+      .nav-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 46px;
+        padding: 0 12px;
+        background: var(--surface);
+      }
+
+      .nav-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-main);
+        font-size: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .nav-btn:hover:not(:disabled) {
+        background: var(--surface-hover);
+        border-color: var(--border);
+      }
+
+      .nav-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .omnibox {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        height: 32px;
+        padding: 0 14px;
+        border-radius: 9999px;
+        background: var(--bg-top);
+        border: 1px solid var(--border);
+      }
+
+      .omnibox:focus-within {
+        border-color: var(--accent);
+        background: var(--surface);
+      }
+
+      .omnibox input {
+        width: 100%;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--text-main);
+        font-size: 13.5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="chrome-shell">
+      <div class="tab-strip" id="tabStrip">
+        <button
+          type="button"
+          class="new-tab-btn"
+          id="newTabBtn"
+          title="New Tab (Ctrl+T)"
+        >
+          +
+        </button>
+      </div>
+
+      <div class="nav-bar">
+        <button type="button" class="nav-btn" id="backBtn" title="Back">
+          ←
+        </button>
+        <button type="button" class="nav-btn" id="fwdBtn" title="Forward">
+          →
+        </button>
+        <button type="button" class="nav-btn" id="reloadBtn" title="Reload">
+          ↻
+        </button>
+        <button type="button" class="nav-btn" id="homeBtn" title="Chile Home">
+          ⌂
+        </button>
+
+        <form class="omnibox" id="omniboxForm">
+          <input
+            type="text"
+            id="omniboxInput"
+            placeholder="Search Chile or enter URL..."
+            autocomplete="off"
+          />
+        </form>
+      </div>
+    </div>
+
+    <script src="theme.js"></script>
+    <script>
+      function formatDisplayUrl(rawUrl) {
+        if (!rawUrl) return "";
+        if (rawUrl.includes("chile_ui/search.html")) return "chile://home";
+        if (rawUrl.includes("chile_ui/results.html")) {
+          const qIdx = rawUrl.indexOf("?");
+          return "chile://search" + (qIdx !== -1 ? rawUrl.slice(qIdx) : "");
+        }
+        if (rawUrl.includes("chile_ui/about.html")) {
+          const qIdx = rawUrl.indexOf("?");
+          return "chile://about";
+        }
+        if (rawUrl.includes("chile_ui/text.html")) return "chile://text";
+        if (rawUrl.includes("chile_ui/changelog.html"))
+          return "chile://changelog";
+        if (rawUrl.includes("chile_ui/about.html")) return "chile://about";
+        return rawUrl;
+      }
+
+      const tabStrip = document.getElementById("tabStrip");
+      const newTabBtn = document.getElementById("newTabBtn");
+      const omniboxInput = document.getElementById("omniboxInput");
+      const backBtn = document.getElementById("backBtn");
+      const fwdBtn = document.getElementById("fwdBtn");
+
+      function sendCmd(cmd) {
+        // Trigger OnBeforeBrowse in C++ without navigating shell.html away
+        fetch(cmd).catch(() => {});
+        const a = document.createElement("a");
+        a.href = cmd;
+        a.click();
+      }
+
+      newTabBtn.addEventListener("click", () => sendCmd("chile://tab/new"));
+      backBtn.addEventListener("click", () => sendCmd("chile://tab/back"));
+      fwdBtn.addEventListener("click", () => sendCmd("chile://tab/forward"));
+      document
+        .getElementById("reloadBtn")
+        .addEventListener("click", () => sendCmd("chile://tab/reload"));
+      document
+        .getElementById("homeBtn")
+        .addEventListener("click", () => sendCmd("chile://tab/home"));
+
+      document.getElementById("omniboxForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const raw = omniboxInput.value.trim();
+        if (!raw) return;
+        omniboxInput.blur();
+        sendCmd(`chile://tab/nav?q=${encodeURIComponent(raw)}`);
+      });
+
+      // Called by C++ whenever tabs open, close, switch, or update title/URL
+      window.updateChileTabs = function (state) {
+        document.querySelectorAll(".tab-item").forEach((el) => el.remove());
+
+        state.tabs.forEach((tab) => {
+          const item = document.createElement("div");
+          item.className =
+            "tab-item" + (tab.id === state.activeId ? " active" : "");
+
+          const title = document.createElement("span");
+          title.className = "tab-title";
+          title.textContent = tab.title || "New Tab";
+          item.appendChild(title);
+          const closeBtn = document.createElement("button");
+          closeBtn.type = "button";
+          closeBtn.className = "tab-close";
+          closeBtn.textContent = "×";
+          closeBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            sendCmd(`chile://tab/close?id=${tab.id}`);
+          });
+          item.appendChild(closeBtn);
+
+          item.addEventListener("click", () => {
+            if (tab.id !== state.activeId) {
+              sendCmd(`chile://tab/switch?id=${tab.id}`);
+            }
+          });
+
+          tabStrip.insertBefore(item, newTabBtn);
+        });
+
+        if (document.activeElement !== omniboxInput) {
+          omniboxInput.value = formatDisplayUrl(state.activeUrl);
+        }
+
+        backBtn.disabled = !state.canGoBack;
+        fwdBtn.disabled = !state.canGoForward;
+      };
+    </script>
+  </body>
+</html>

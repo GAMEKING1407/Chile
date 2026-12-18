@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>New Tab</title>
+    <link rel="stylesheet" href="style.css" />
+
+    <style>
+      /* Memory dial */
+      .memory-dial-btn {
+        position: relative;
+        width: 25px;
+        height: 25px;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--accent);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        flex-shrink: 0;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+      }
+
+      .memory-dial-btn:hover {
+        background: var(--surface-hover);
+        transform: scale(1.1);
+      }
+
+      .memory-dial {
+        position: absolute;
+        width: 23px;
+        height: 23px;
+        transform: rotate(-90deg);
+      }
+
+      .memory-dial-track,
+      .memory-dial-progress {
+        fill: none;
+        stroke-width: 3;
+      }
+
+      .memory-dial-track {
+        stroke: var(--border);
+      }
+
+      .memory-dial-progress {
+        stroke: var(--accent);
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.5s ease;
+      }
+
+      .memory-dial-center {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      /* Memory popover */
+      .memory-widget {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        width: 230px;
+        padding: 16px;
+        box-sizing: border-box;
+
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(-6px) scale(0.97);
+
+        transition:
+          opacity 0.2s ease,
+          transform 0.2s ease,
+          visibility 0.2s;
+
+        z-index: 100;
+      }
+
+      .memory-widget.open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0) scale(1);
+      }
+
+      .memory-widget-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        color: var(--text-secondary, var(--accent));
+      }
+
+      .memory-status {
+        color: var(--accent);
+        font-size: 10px;
+      }
+
+      .memory-widget-value {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+        margin: 12px 0;
+        font-size: 25px;
+        font-weight: 700;
+        color: var(--text, inherit);
+      }
+
+      .memory-widget-value span:last-child {
+        font-size: 12px;
+        font-weight: 500;
+        opacity: 0.6;
+      }
+
+      .memory-widget-bar {
+        height: 6px;
+        overflow: hidden;
+        border-radius: 10px;
+        background: var(--surface-hover);
+      }
+
+      .memory-widget-bar > div {
+        height: 100%;
+        width: 0%;
+        border-radius: inherit;
+        background: var(--accent);
+        transition: width 0.4s ease;
+      }
+
+      .memory-widget-footer {
+        margin-top: 9px;
+        font-size: 11px;
+        opacity: 0.65;
+      }
+    </style>
+  </head>
+
+  <body class="home-page">
+    <div class="logo">Chile</div>
+
+    <!-- Search -->
+    <form class="search-box" id="homeSearchForm">
+      <input
+        id="homeInput"
+        type="text"
+        placeholder="Search the web or enter a URL..."
+        autofocus
+      />
+    </form>
+
+    <!-- Shortcuts -->
+    <div class="shortcuts" id="shortcutsContainer"></div>
+
+    <!-- Add Shortcut Modal -->
+    <div class="modal-backdrop" id="shortcutModalBackdrop">
+      <form class="shortcut-modal" id="shortcutForm">
+        <div class="popover-title">Add Shortcut</div>
+
+        <input
+          type="text"
+          id="shortcutNameInput"
+          placeholder="Name (e.g. Reddit)"
+          required
+        />
+
+        <input
+          type="text"
+          id="shortcutUrlInput"
+          placeholder="URL (e.g. reddit.com)"
+          required
+        />
+
+        <div class="modal-actions">
+          <button type="button" class="modal-btn cancel" id="cancelShortcutBtn">
+            Cancel
+          </button>
+
+          <button type="submit" class="modal-btn save">Add</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Clock, Memory and Weather -->
+    <div class="weather-widget-wrapper" id="weatherWidgetWrapper">
+      <div class="clock-pill" id="clockPill">
+        <span
+          class="clock-time"
+          id="clockTime"
+          title="Click to toggle 12h / 24h"
+          >--:--</span
+        >
+
+        <span class="clock-sep">•</span>
+
+        <span class="clock-date" id="clockDate">---</span>
+
+        <!-- Memory Dial -->
+        <button
+          type="button"
+          class="memory-dial-btn"
+          id="memoryDialBtn"
+          title="Chile Memory Usage"
+          aria-label="Show memory usage"
+          aria-expanded="false"
+        >
+          <svg class="memory-dial" viewBox="0 0 36 36">
+            <circle class="memory-dial-track" cx="18" cy="18" r="15" />
+
+            <circle
+              class="memory-dial-progress"
+              id="memoryDialProgress"
+              cx="18"
+              cy="18"
+              r="15"
+            />
+          </svg>
+
+          <span class="memory-dial-center"></span>
+        </button>
+
+        <span class="clock-sep" id="weatherSep" style="display: none">•</span>
+
+        <button
+          type="button"
+          class="clock-weather-btn"
+          id="weatherToggleBtn"
+          title="Click for 5-Day Forecast"
+        >
+          <span id="weatherText"></span>
+        </button>
+      </div>
+
+      <!-- Memory Popover -->
+      <div class="memory-widget" id="memoryWidget">
+        <div class="memory-widget-header">
+          <span>CHILE MEMORY</span>
+          <span class="memory-status">LIVE</span>
+        </div>
+
+        <div class="memory-widget-value">
+          <span id="memory-usage">--</span>
+          <span>MB</span>
+        </div>
+
+        <div class="memory-widget-bar">
+          <div id="memory-bar"></div>
+        </div>
+
+        <div class="memory-widget-footer">
+          <span id="memory-percent">Waiting for data...</span>
+        </div>
+      </div>
+
+      <!-- Weather Popover -->
+      <div class="weather-popover" id="weatherPopover">
+        <div class="weather-hero">
+          <div>
+            <div class="weather-hero-temp" id="wHeroTemp">--°F</div>
+            <div class="weather-hero-cond" id="wHeroCond">--</div>
+          </div>
+
+          <div class="weather-hero-meta">
+            <div id="wFeelsLike">Feels like --°</div>
+            <div id="wHumidity">Humidity --%</div>
+            <div id="wWind">Wind -- mph</div>
+          </div>
+        </div>
+
+        <div class="popover-title" style="margin-top: 10px">5-Day Forecast</div>
+
+        <div class="weather-forecast-list" id="wForecastList"></div>
+      </div>
+    </div>
+
+    <!-- Theme Settings -->
+    <div class="settings-wrapper" id="settingsWrapper">
+      <button
+        class="settings-btn"
+        id="settingsBtn"
+        type="button"
+        aria-label="Theme Settings"
+      >
+        <!-- color-palette
+Source: https://www.svgrepo.com/svg/541233/color-palette/
+License: SVG Repo License — https://www.svgrepo.com/page/licensing/#SVG%20Repo -->
+        <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+          <symbol
+            xmlns="http://www.w3.org/2000/svg"
+            class="icon"
+            style="
+              width: 1em;
+              height: 1em;
+              vertical-align: middle;
+              fill: currentColor;
+              overflow: hidden;
+            "
+            version="1.1"
+            viewBox="0 0 1024 1024"
+            id="svgrepo-541233"
+          >
+            <path
+              d="M512 85.312c235.584 0 426.688 169.728 426.688 379.264a237.12 237.12 0 0 1-237.056 237.056H617.728a71.04 71.04 0 0 0-53.12 118.016c11.392 12.8 18.56 29.44 18.56 47.936A71.68 71.68 0 0 1 512 938.624 426.688 426.688 0 0 1 512 85.376z m-50.752 687.424A156.352 156.352 0 0 1 617.728 616.32h83.84a151.808 151.808 0 0 0 151.744-151.68c0-160-150.72-293.952-341.312-293.952a341.376 341.376 0 0 0-28.8 681.472 155.648 155.648 0 0 1-21.952-79.36zM320 512a64 64 0 1 1 0-128 64 64 0 0 1 0 128z m384 0a64 64 0 1 1 0-128 64 64 0 0 1 0 128zM512 384a64 64 0 1 1 0-128 64 64 0 0 1 0 128z"
+              fill="#1A202E"
+            />
+          </symbol>
+        </svg>
+
+        <span>Theme</span>
+      </button>
+
+      <div class="settings-popover" id="settingsPopover">
+        <div class="popover-title">Color Presets</div>
+        <div class="preset-grid" id="presetGrid"></div>
+
+        <div class="popover-section">
+          <div class="popover-title">Homepage Layout</div>
+          <div class="layout-grid" id="layoutGrid"></div>
+        </div>
+
+        <div class="active-theme-label" id="activeThemeLabel">
+          Active: Chile Normal
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // SVG Icons
+      const ICONS = {
+        search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>`,
+
+        plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+
+        close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>`,
+
+        sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>`,
+
+        cloud: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.2A4.5 4.5 0 0 0 18 7.5a6 6 0 0 0-11.5 1.8A4 4 0 0 0 7 17h11"/></svg>`,
+
+        rain: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A4.5 4.5 0 0 0 18 6a6 6 0 0 0-11.5 1.8A4 4 0 0 0 7 15h11"/><path d="m8 18-1 3m6-3-1 3m6-3-1 3"/></svg>`,
+
+        snow: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2v20M4 7l16 10M20 7 4 17"/><path d="m9 4 3-2 3 2m-6 16 3 2 3-2"/></svg>`,
+
+        wind: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h6"/></svg>`,
+      };
+
+      function icon(name, className = "") {
+        return `<span class="svg-icon ${className}">${ICONS[name] || ""}</span>`;
+      }
+
+      // Search
+      const homeSearchForm = document.getElementById("homeSearchForm");
+      const homeInput = document.getElementById("homeInput");
+
+      homeSearchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const raw = homeInput.value.trim();
+
+        if (!raw) return;
+
+        if (window.resolveChileQuery) {
+          const dest = window.resolveChileQuery(raw);
+
+          if (dest) {
+            window.location.href = dest;
+          }
+
+          return;
+        }
+
+        window.location.href = `results.html?q=${encodeURIComponent(raw)}`;
+      });
+
+      // Shortcuts
+      const DEFAULT_SHORTCUTS = [
+        { name: "GitHub", url: "https://github.com" },
+        { name: "Hacker News", url: "https://ycombinator.com" },
+        { name: "MDN Docs", url: "https://developer.mozilla.org" },
+        { name: "YouTube", url: "https://youtube.com" },
+      ];
+
+      const container = document.getElementById("shortcutsContainer");
+      const backdrop = document.getElementById("shortcutModalBackdrop");
+      const shortcutForm = document.getElementById("shortcutForm");
+      const nameInput = document.getElementById("shortcutNameInput");
+      const urlInput = document.getElementById("shortcutUrlInput");
+
+      function loadShortcuts() {
+        try {
+          const saved = JSON.parse(localStorage.getItem("chile-shortcuts"));
+
+          if (Array.isArray(saved)) {
+            return saved.filter(
+              (item) =>
+                item &&
+                typeof item.name === "string" &&
+                typeof item.url === "string",
+            );
+          }
+        } catch (error) {
+          console.error("Could not load shortcuts:", error);
+        }
+
+        return [...DEFAULT_SHORTCUTS];
+      }
+
+      function saveShortcuts(list) {
+        try {
+          localStorage.setItem("chile-shortcuts", JSON.stringify(list));
+        } catch (error) {
+          console.error("Could not save shortcuts:", error);
+        }
+      }
+
+      function normalizeUrl(value) {
+        let url = value.trim();
+
+        if (!/^https?:\/\//i.test(url)) {
+          url = "https://" + url;
+        }
+
+        try {
+          const parsed = new URL(url);
+
+          if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+            return null;
+          }
+
+          return parsed.href;
+        } catch {
+          return null;
+        }
+      }
+
+      function buildIconBox(urlStr, label) {
+        const box = document.createElement("span");
+        box.className = "chip-icon-box";
+
+        try {
+          const urlObj = new URL(urlStr);
+          const img = document.createElement("img");
+
+          img.className = "chip-favicon";
+          img.alt = "";
+          img.src = `${urlObj.origin}/favicon.ico`;
+
+          img.onerror = () => {
+            const badge = document.createElement("span");
+
+            badge.className = "chip-monogram";
+            badge.textContent = label.charAt(0).toUpperCase();
+
+            img.replaceWith(badge);
+          };
+
+          box.appendChild(img);
+        } catch {
+          const badge = document.createElement("span");
+
+          badge.className = "chip-monogram";
+          badge.textContent = label.charAt(0).toUpperCase();
+
+          box.appendChild(badge);
+        }
+
+        return box;
+      }
+
+      function renderShortcuts() {
+        const list = loadShortcuts();
+
+        container.innerHTML = "";
+
+        list.forEach((item, index) => {
+          const link = document.createElement("a");
+
+          link.className = "chip";
+          link.href = item.url;
+
+          link.appendChild(buildIconBox(item.url, item.name));
+
+          const text = document.createElement("span");
+          text.textContent = item.name;
+
+          link.appendChild(text);
+
+          const removeBtn = document.createElement("button");
+
+          removeBtn.type = "button";
+          removeBtn.className = "chip-remove";
+          removeBtn.title = `Remove ${item.name}`;
+          removeBtn.setAttribute("aria-label", `Remove ${item.name}`);
+          removeBtn.innerHTML = icon("close");
+
+          removeBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const updated = loadShortcuts().filter((_, i) => i !== index);
+
+            saveShortcuts(updated);
+            renderShortcuts();
+          });
+
+          link.appendChild(removeBtn);
+          container.appendChild(link);
+        });
+
+        const addBtn = document.createElement("button");
+
+        addBtn.type = "button";
+        addBtn.className = "chip add-chip";
+        addBtn.title = "Add Shortcut";
+
+        const addIconBox = document.createElement("span");
+        addIconBox.className = "chip-icon-box";
+        addIconBox.innerHTML = icon("plus");
+
+        addBtn.appendChild(addIconBox);
+
+        const addLabel = document.createElement("span");
+        addLabel.textContent = "Add";
+
+        addBtn.appendChild(addLabel);
+
+        addBtn.addEventListener("click", () => {
+          nameInput.value = "";
+          urlInput.value = "";
+
+          backdrop.classList.add("open");
+          nameInput.focus();
+        });
+
+        container.appendChild(addBtn);
+      }
+
+      document
+        .getElementById("cancelShortcutBtn")
+        .addEventListener("click", () => {
+          backdrop.classList.remove("open");
+        });
+
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) {
+          backdrop.classList.remove("open");
+        }
+      });
+
+      shortcutForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const name = nameInput.value.trim();
+        const url = normalizeUrl(urlInput.value);
+
+        if (!name || !url) {
+          urlInput.setCustomValidity("Enter a valid website URL.");
+          urlInput.reportValidity();
+          return;
+        }
+
+        urlInput.setCustomValidity("");
+
+        const list = loadShortcuts();
+
+        list.push({ name, url });
+
+        saveShortcuts(list);
+
+        backdrop.classList.remove("open");
+
+        renderShortcuts();
+      });
+
+      urlInput.addEventListener("input", () => {
+        urlInput.setCustomValidity("");
+      });
+
+      renderShortcuts();
+
+      // Clock
+      const clockTimeEl = document.getElementById("clockTime");
+      const clockDateEl = document.getElementById("clockDate");
+
+      let use24Hour = localStorage.getItem("chile-clock-24h") === "1";
+
+      function updateClock() {
+        const now = new Date();
+
+        clockTimeEl.textContent = now.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: !use24Hour,
+        });
+
+        clockDateEl.textContent = now.toLocaleDateString([], {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        });
+      }
+
+      clockTimeEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+
+        use24Hour = !use24Hour;
+
+        localStorage.setItem("chile-clock-24h", use24Hour ? "1" : "0");
+
+        updateClock();
+      });
+
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      // Memory Dial
+      const memoryDialBtn = document.getElementById("memoryDialBtn");
+      const memoryWidget = document.getElementById("memoryWidget");
+      const memoryDialProgress = document.getElementById("memoryDialProgress");
+
+      const MEMORY_CIRCUMFERENCE = 2 * Math.PI * 15;
+
+      memoryDialProgress.style.strokeDasharray = MEMORY_CIRCUMFERENCE;
+      memoryDialProgress.style.strokeDashoffset = MEMORY_CIRCUMFERENCE;
+
+      memoryDialBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+
+        const isOpen = memoryWidget.classList.toggle("open");
+
+        memoryDialBtn.setAttribute("aria-expanded", String(isOpen));
+
+        // Close weather if open
+        weatherPopover.classList.remove("open");
+      });
+
+      window.onChileMemoryUpdate = (info) => {
+        const usage = Number(info.memoryUsage);
+        const percent = Number(info.memoryUsagePercent);
+
+        if (!Number.isFinite(usage) || !Number.isFinite(percent)) {
+          return;
+        }
+
+        document.getElementById("memory-usage").textContent = usage.toFixed(1);
+
+        document.getElementById("memory-percent").textContent =
+          percent.toFixed(1) + "% of system RAM";
+
+        document.getElementById("memory-bar").style.width =
+          Math.min(Math.max(percent, 0), 100) + "%";
+
+        const progress = Math.min(Math.max(percent, 0), 100);
+
+        memoryDialProgress.style.strokeDashoffset =
+          MEMORY_CIRCUMFERENCE * (1 - progress / 100);
+      };
+
+      // Weather
+      const weatherTextEl = document.getElementById("weatherText");
+      const weatherSepEl = document.getElementById("weatherSep");
+      const weatherToggleBtn = document.getElementById("weatherToggleBtn");
+      const weatherPopover = document.getElementById("weatherPopover");
+      const weatherWrapper = document.getElementById("weatherWidgetWrapper");
+
+      function describeWeatherCode(code) {
+        if (code === 0) return { label: "Clear", icon: "sun" };
+        if (code <= 3) return { label: "Partly Cloudy", icon: "cloud" };
+        if (code <= 48) return { label: "Fog", icon: "wind" };
+        if (code <= 67) return { label: "Rain", icon: "rain" };
+        if (code <= 77) return { label: "Snow", icon: "snow" };
+        if (code <= 82) return { label: "Showers", icon: "rain" };
+        if (code <= 86) return { label: "Snow Showers", icon: "snow" };
+
+        return { label: "Storms", icon: "rain" };
+      }
+
+      weatherToggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+
+        weatherPopover.classList.toggle("open");
+
+        // Close memory if open
+        memoryWidget.classList.remove("open");
+        memoryDialBtn.setAttribute("aria-expanded", "false");
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!weatherWrapper.contains(e.target)) {
+          weatherPopover.classList.remove("open");
+          memoryWidget.classList.remove("open");
+          memoryDialBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      window.onChileWeather = function (rawJson) {
+        try {
+          const data =
+            typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+
+          if (!data || !data.current) {
+            throw new Error("Missing current weather data");
+          }
+
+          const cur = data.current;
+          const temp = Math.round(cur.temperature_2m);
+          const info = describeWeatherCode(cur.weather_code);
+
+          weatherTextEl.innerHTML = `${icon(info.icon)} <span>${temp}°F ${info.label}</span>`;
+
+          weatherSepEl.style.display = "";
+
+          document.getElementById("wHeroTemp").textContent = `${temp}°F`;
+
+          document.getElementById("wHeroCond").innerHTML =
+            `${icon(info.icon)} <span>${info.label}</span>`;
+
+          document.getElementById("wFeelsLike").textContent =
+            `Feels like ${Math.round(cur.apparent_temperature)}°`;
+
+          document.getElementById("wHumidity").textContent =
+            `Humidity ${cur.relative_humidity_2m}%`;
+
+          document.getElementById("wWind").textContent =
+            `Wind ${Math.round(cur.wind_speed_10m)} mph`;
+
+          const listEl = document.getElementById("wForecastList");
+
+          listEl.innerHTML = "";
+
+          const daily = data.daily;
+
+          if (!daily || !Array.isArray(daily.time)) {
+            return;
+          }
+
+          daily.time.slice(0, 5).forEach((dateStr, idx) => {
+            const d = new Date(dateStr + "T12:00:00");
+
+            const dayName =
+              idx === 0
+                ? "Today"
+                : d.toLocaleDateString([], {
+                    weekday: "short",
+                  });
+
+            const dInfo = describeWeatherCode(daily.weather_code[idx]);
+
+            const hi = Math.round(daily.temperature_2m_max[idx]);
+            const lo = Math.round(daily.temperature_2m_min[idx]);
+
+            const row = document.createElement("div");
+            row.className = "forecast-row";
+
+            const day = document.createElement("span");
+            day.className = "fc-day";
+            day.textContent = dayName;
+
+            const condition = document.createElement("span");
+            condition.className = "fc-cond";
+            condition.innerHTML = `${icon(dInfo.icon)} <span>${dInfo.label}</span>`;
+
+            const temps = document.createElement("span");
+            temps.className = "fc-temps";
+
+            const high = document.createElement("strong");
+            high.textContent = `${hi}°`;
+
+            temps.appendChild(high);
+            temps.append(` / ${lo}°`);
+
+            row.append(day, condition, temps);
+
+            listEl.appendChild(row);
+          });
+        } catch (error) {
+          console.error("Weather update failed:", error);
+        }
+      };
+    </script>
+
+    <script src="theme.js"></script>
+  </body>
+</html>

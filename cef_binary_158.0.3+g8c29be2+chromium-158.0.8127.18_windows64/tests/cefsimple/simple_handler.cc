@@ -1,0 +1,763 @@
+﻿// Copyright (c) 2013 The Chromium Embedded Framework Authors. All rights
+// reserved. Use of this source code is governed by a BSD-style license that
+// can be found in the LICENSE file.
+
+#include "tests/cefsimple/ad_blocker.h"
+#include "tests/cefsimple/simple_handler.h"
+#include <iomanip>
+
+#include <windows.h>
+#include <psapi.h>
+#include <tlhelp32.h>
+
+#include <fstream>
+#include <sstream>
+#include <string>
+
+#include "include/base/cef_callback.h"
+#include "include/cef_app.h"
+#include "include/cef_cookie.h"
+#include "include/cef_parser.h"
+#include "include/cef_version.h"
+#include "include/views/cef_browser_view.h"
+#include "include/views/cef_window.h"
+#include "include/wrapper/cef_closure_task.h"
+#include "include/wrapper/cef_helpers.h"
+#include "tests/cefsimple/chile_server.h"
+#include "tests/cefsimple/tab_manager.h"
+
+namespace
+{
+  double GetChileMemoryMB()
+  {
+    double total_bytes = 0.0;
+
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+
+    if (snap == INVALID_HANDLE_VALUE)
+      return 0.0;
+
+    PROCESSENTRY32W pe = {sizeof(pe)};
+
+    if (Process32FirstW(snap, &pe))
+    {
+      do
+      {
+        if (_wcsicmp(pe.szExeFile, L"Chile.exe") == 0)
+        {
+          HANDLE hProc = OpenProcess(
+              PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ,
+              FALSE,
+              pe.th32ProcessID);
+
+          if (hProc)
+          {
+            PROCESS_MEMORY_COUNTERS pmc = {sizeof(pmc)};
+
+            if (GetProcessMemoryInfo(hProc, &pmc, sizeof(pmc)))
+            {
+              total_bytes += static_cast<double>(
+                  pmc.WorkingSetSize);
+            }
+
+            CloseHandle(hProc);
+          }
+        }
+
+      } while (Process32NextW(snap, &pe));
+    }
+
+    CloseHandle(snap);
+
+    return total_bytes / (1024.0 * 1024.0);
+  }
+
+  void UpdateChileMemory(CefRefPtr<CefFrame> frame)
+  {
+    CEF_REQUIRE_UI_THREAD();
+
+    if (!frame || !frame->IsValid())
+      return;
+
+    MEMORYSTATUSEX mem = {};
+    mem.dwLength = sizeof(mem);
+
+    if (!GlobalMemoryStatusEx(&mem))
+      return;
+
+    double memory_mb = GetChileMemoryMB();
+
+    double memory_percent = 0.0;
+
+    if (mem.ullTotalPhys > 0)
+    {
+      memory_percent =
+          (memory_mb * 1024.0 * 1024.0 /
+           static_cast<double>(mem.ullTotalPhys)) *
+          100.0;
+    }
+
+    std::ostringstream js;
+
+    js << std::fixed << std::setprecision(1);
+
+    js << "if (typeof window.onChileMemoryUpdate === 'function') {"
+       << "window.onChileMemoryUpdate({"
+       << "memoryUsage: " << memory_mb << ","
+       << "memoryUsagePercent: " << memory_percent
+       << "});"
+       << "}";
+
+    frame->ExecuteJavaScript(
+        js.str(),
+        frame->GetURL(),
+        0);
+  }
+}
+namespace
+{
+
+  SimpleHandler *g_instance = nullptr;
+
+  std::string GetDataURI(const std::string &data, const std::string &mime_type)
+  {
+    return "data:" + mime_type + ";base64," +
+           CefURIEncode(CefBase64Encode(data.data(), data.size()), false)
+               .ToString();
+  }
+
+} // namespace
+
+SimpleHandler::SimpleHandler(bool is_alloy_style)
+    : is_alloy_style_(is_alloy_style)
+{
+  DCHECK(!g_instance);
+  g_instance = this;
+}
+
+SimpleHandler::~SimpleHandler()
+{
+  g_instance = nullptr;
+}
+
+SimpleHandler *SimpleHandler::GetInstance()
+{
+  return g_instance;
+}
+
+bool SimpleHandler::OnPreKeyEvent(CefRefPtr<CefBrowser> browser,
+                                  const CefKeyEvent &event,
+                                  CefEventHandle os_event,
+                                  bool *is_keyboard_shortcut)
+{
+  CEF_REQUIRE_UI_THREAD();
+
+  if (event.type != KEYEVENT_RAWKEYDOWN)
+  {
+    return false;
+  }
+
+  bool alt = (event.modifiers & EVENTFLAG_ALT_DOWN) != 0;
+  bool ctrl = (event.modifiers & EVENTFLAG_CONTROL_DOWN) != 0;
+  auto active = chile_tabs::TabManager::Get().GetActiveBrowser();
+
+  if (ctrl && event.windows_key_code == 'T')
+  {
+    chile_tabs::TabManager::Get().CreateTab("chile://home");
+    return true;
+  }
+
+  if (ctrl && event.windows_key_code == 'W')
+  {
+    chile_tabs::TabManager::Get().CloseActiveTab();
+    return true;
+  }
+
+  if (ctrl && event.windows_key_code == VK_TAB)
+  {
+    chile_tabs::TabManager::Get().NextTab();
+    return true;
+  }
+
+  if (alt && event.windows_key_code == VK_LEFT)
+  {
+    if (active && active->CanGoBack())
+      active->GoBack();
+    return true;
+  }
+
+  if (alt && event.windows_key_code == VK_RIGHT)
+  {
+    if (active && active->CanGoForward())
+      active->GoForward();
+    return true;
+  }
+
+  if (alt && event.windows_key_code == VK_HOME)
+  {
+    if (active)
+      active->GetMainFrame()->LoadURL("chile://home");
+    return true;
+  }
+
+  if (event.windows_key_code == VK_F5 || (ctrl && event.windows_key_code == 'R'))
+  {
+    if (active)
+      active->Reload();
+    return true;
+  }
+
+  if (event.windows_key_code == VK_F11)
+  {
+    HWND child = browser->GetHost()->GetWindowHandle();
+    HWND root = child ? GetAncestor(child, GA_ROOT) : nullptr;
+    if (root)
+    {
+      static WINDOWPLACEMENT prev_wp = {sizeof(WINDOWPLACEMENT)};
+      DWORD style = GetWindowLong(root, GWL_STYLE);
+      if (style & WS_OVERLAPPEDWINDOW)
+      {
+        MONITORINFO mi = {sizeof(mi)};
+        if (GetWindowPlacement(root, &prev_wp) &&
+            GetMonitorInfo(MonitorFromWindow(root, MONITOR_DEFAULTTOPRIMARY),
+                           &mi))
+        {
+          SetWindowLong(root, GWL_STYLE, style & ~WS_OVERLAPPEDWINDOW);
+          SetWindowPos(root, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top,
+                       mi.rcMonitor.right - mi.rcMonitor.left,
+                       mi.rcMonitor.bottom - mi.rcMonitor.top,
+                       SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        }
+      }
+      else
+      {
+        SetWindowLong(root, GWL_STYLE, style | WS_OVERLAPPEDWINDOW);
+        SetWindowPlacement(root, &prev_wp);
+        SetWindowPos(root, nullptr, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
+                         SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+      }
+    }
+    return true;
+  }
+
+  return false;
+}
+
+void SimpleHandler::OnTitleChange(CefRefPtr<CefBrowser> browser,
+                                  const CefString &title)
+{
+  CEF_REQUIRE_UI_THREAD();
+  PlatformTitleChange(browser, "Chile Browser");
+  if (!chile_tabs::TabManager::Get().IsShellBrowser(browser))
+  {
+    chile_tabs::TabManager::Get().UpdateTitle(browser, title.ToString());
+  }
+}
+
+void SimpleHandler::OnAddressChange(CefRefPtr<CefBrowser> browser,
+                                    CefRefPtr<CefFrame> frame,
+                                    const CefString &url)
+{
+  CEF_REQUIRE_UI_THREAD();
+  if (frame->IsMain() &&
+      !chile_tabs::TabManager::Get().IsShellBrowser(browser))
+  {
+    chile_tabs::TabManager::Get().UpdateUrl(browser, url.ToString());
+  }
+}
+
+void SimpleHandler::OnAfterCreated(CefRefPtr<CefBrowser> browser)
+{
+  CEF_REQUIRE_UI_THREAD();
+  browser_list_.push_back(browser);
+}
+
+bool SimpleHandler::OnBeforePopup(
+    CefRefPtr<CefBrowser> browser,
+    CefRefPtr<CefFrame> frame,
+    int popup_id,
+    const CefString &target_url,
+    const CefString &target_frame_name,
+    CefLifeSpanHandler::WindowOpenDisposition target_disposition,
+    bool user_gesture,
+    const CefPopupFeatures &popupFeatures,
+    CefWindowInfo &windowInfo,
+    CefRefPtr<CefClient> &client,
+    CefBrowserSettings &settings,
+    CefRefPtr<CefDictionaryValue> &extra_info,
+    bool *no_javascript_access)
+{
+  CEF_REQUIRE_UI_THREAD();
+  std::string url = target_url.ToString();
+  if (!url.empty())
+  {
+    chile_tabs::TabManager::Get().CreateTab(url);
+  }
+  return true;
+}
+
+bool SimpleHandler::DoClose(CefRefPtr<CefBrowser> browser)
+{
+  CEF_REQUIRE_UI_THREAD();
+  if (chile_tabs::TabManager::Get().IsShellBrowser(browser))
+  {
+    is_closing_ = true;
+  }
+  return false;
+}
+
+void SimpleHandler::OnBeforeClose(CefRefPtr<CefBrowser> browser)
+{
+  CEF_REQUIRE_UI_THREAD();
+
+  if (is_closing_)
+  {
+    HWND child_hwnd = browser->GetHost()->GetWindowHandle();
+    HWND root_hwnd = child_hwnd ? GetAncestor(child_hwnd, GA_ROOT) : nullptr;
+    if (root_hwnd)
+    {
+      WINDOWPLACEMENT wp = {};
+      wp.length = sizeof(WINDOWPLACEMENT);
+      if (GetWindowPlacement(root_hwnd, &wp))
+      {
+        std::ofstream out(
+            "C:/Users/Penn/Desktop/Chile/chile_ui/window_state.bin",
+            std::ios::binary);
+        if (out.is_open())
+        {
+          out.write(reinterpret_cast<const char *>(&wp), sizeof(WINDOWPLACEMENT));
+        }
+      }
+    }
+  }
+
+  for (auto bit = browser_list_.begin(); bit != browser_list_.end(); ++bit)
+  {
+    if ((*bit)->IsSame(browser))
+    {
+      browser_list_.erase(bit);
+      break;
+    }
+  }
+
+  if (browser_list_.empty() && is_closing_)
+  {
+    CefQuitMessageLoop();
+  }
+}
+
+void SimpleHandler::OnLoadEnd(
+    CefRefPtr<CefBrowser> browser,
+    CefRefPtr<CefFrame> frame,
+    int httpStatusCode)
+{
+  CEF_REQUIRE_UI_THREAD();
+
+  if (!frame || !frame->IsMain())
+    return;
+
+  std::string url = frame->GetURL().ToString();
+
+  if (url.find("search.html") != std::string::npos)
+  {
+    chile_server::FetchWeather(frame);
+    UpdateChileMemory(frame);
+    return;
+  }
+
+  if (chile_tabs::TabManager::Get().IsShellBrowser(browser))
+  {
+    chile_tabs::TabManager::Get().BroadcastState();
+    return;
+  }
+
+  size_t q_pos = url.find("results.html?q=");
+
+  if (q_pos != std::string::npos)
+  {
+    size_t val_start = q_pos + 15;
+    size_t amp_pos = url.find('&', val_start);
+
+    std::string raw_q = url.substr(
+        val_start,
+        amp_pos == std::string::npos
+            ? std::string::npos
+            : amp_pos - val_start);
+
+    std::string query = CefURIDecode(
+                            raw_q,
+                            true,
+                            static_cast<cef_uri_unescape_rule_t>(
+                                UU_SPACES | UU_URL_SPECIAL_CHARS_EXCEPT_PATH_SEPARATORS))
+                            .ToString();
+
+    chile_server::FetchSearchResults(frame, query);
+    return;
+  }
+
+  if (url.find("system.html") != std::string::npos)
+  {
+    SYSTEM_INFO sys_info = {};
+    GetNativeSystemInfo(&sys_info);
+
+    MEMORYSTATUSEX mem = {};
+    mem.dwLength = sizeof(mem);
+    GlobalMemoryStatusEx(&mem);
+
+    double ram_gb =
+        static_cast<double>(mem.ullTotalPhys) /
+        (1024.0 * 1024.0 * 1024.0);
+
+    char exe_path[MAX_PATH] = {};
+    GetModuleFileNameA(nullptr, exe_path, MAX_PATH);
+
+    std::string safe_exe = exe_path;
+
+    for (char &c : safe_exe)
+    {
+      if (c == '\\')
+        c = '/';
+    }
+
+    std::ostringstream js;
+
+    js << "window.onChileSystemInfo && window.onChileSystemInfo({"
+       << "cefVersion: 'CEF " << CEF_VERSION << " / Chromium "
+       << CHROME_VERSION_MAJOR << "." << CHROME_VERSION_MINOR << "."
+       << CHROME_VERSION_BUILD << "." << CHROME_VERSION_PATCH << "',"
+       << "os: 'Windows x64',"
+       << "cpu: '" << sys_info.dwNumberOfProcessors << " logical processors',"
+       << "ram: '" << static_cast<int>(ram_gb + 0.5) << " GB physical RAM',"
+       << "exePath: '" << safe_exe << "'"
+       << "});";
+
+    frame->ExecuteJavaScript(js.str(), frame->GetURL(), 0);
+  }
+}
+void SimpleHandler::OnLoadError(CefRefPtr<CefBrowser> browser,
+                                CefRefPtr<CefFrame> frame,
+                                ErrorCode errorCode,
+                                const CefString &errorText,
+                                const CefString &failedUrl)
+{
+  CEF_REQUIRE_UI_THREAD();
+
+  if (!is_alloy_style_ || errorCode == ERR_ABORTED)
+  {
+    return;
+  }
+
+  std::stringstream ss;
+  ss << "<html><body bgcolor=\"white\">"
+        "<h2>Failed to load URL "
+     << std::string(failedUrl) << " with error " << std::string(errorText)
+     << " (" << errorCode << ").</h2></body></html>";
+
+  frame->LoadURL(GetDataURI(ss.str(), "text/html"));
+}
+
+CefResourceRequestHandler::ReturnValue SimpleHandler::OnBeforeResourceLoad(
+    CefRefPtr<CefBrowser> browser,
+    CefRefPtr<CefFrame> frame,
+    CefRefPtr<CefRequest> request,
+    CefRefPtr<CefCallback> callback)
+{
+  CEF_REQUIRE_IO_THREAD();
+  std::string url = request->GetURL().ToString();
+  if (chile_adblock::AdBlocker::Get().ShouldBlock(url))
+  {
+    return RV_CANCEL;
+  }
+  return RV_CONTINUE;
+}
+
+bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
+                                   CefRefPtr<CefFrame> frame,
+                                   CefRefPtr<CefRequest> request,
+                                   bool user_gesture,
+                                   bool is_redirect)
+{
+  CEF_REQUIRE_UI_THREAD();
+
+  std::string url = request->GetURL().ToString();
+
+  if (url.rfind("chile://tab/", 0) == 0)
+  {
+    auto &tm = chile_tabs::TabManager::Get();
+    auto active = tm.GetActiveBrowser();
+
+    if (url == "chile://tab/new")
+    {
+      tm.CreateTab("chile://home");
+    }
+    else if (url.rfind("chile://tab/switch?id=", 0) == 0)
+    {
+      tm.SwitchTab(std::stoi(url.substr(22)));
+    }
+    else if (url.rfind("chile://tab/close?id=", 0) == 0)
+    {
+      tm.CloseTab(std::stoi(url.substr(21)));
+    }
+    else if (url == "chile://tab/back" && active && active->CanGoBack())
+    {
+      active->GoBack();
+    }
+    else if (url == "chile://tab/forward" && active && active->CanGoForward())
+    {
+      active->GoForward();
+    }
+    else if (url == "chile://tab/reload" && active)
+    {
+      active->Reload();
+    }
+    else if (url == "chile://tab/home" && active)
+    {
+      active->GetMainFrame()->LoadURL("chile://home");
+    }
+    else if (url.rfind("chile://tab/nav?q=", 0) == 0 && active)
+    {
+      std::string raw = CefURIDecode(
+                            url.substr(18), true,
+                            static_cast<cef_uri_unescape_rule_t>(
+                                UU_SPACES | UU_URL_SPECIAL_CHARS_EXCEPT_PATH_SEPARATORS))
+                            .ToString();
+
+      // Extract !bang anywhere in the query (supports "!yt ducks" and "ducks !yt")
+      std::string bang, rest, word;
+      std::istringstream iss(raw);
+      while (iss >> word)
+      {
+        if (bang.empty() &&
+            (word == "!yt" || word == "!gh" || word == "!w" || word == "!r" ||
+             word == "!g" || word == "!mdn" || word == "!text" ||
+             word == "!sys"))
+        {
+          bang = word;
+        }
+
+        else
+        {
+          if (!rest.empty())
+            rest += " ";
+          rest += word;
+        }
+      }
+      std::string enc_rest = CefURIEncode(rest, false).ToString();
+
+      while (iss >> word)
+      {
+        if (bang.empty() &&
+            (word == "!yt" || word == "!gh" || word == "!w" || word == "!r" ||
+             word == "!g" || word == "!mdn" || word == "!text" ||
+             word == "!sys" || word == "!change" ||
+             word == "!changelog"))
+        {
+          bang = word;
+        }
+        else
+        {
+          if (!rest.empty())
+            rest += " ";
+          rest += word;
+        }
+      }
+
+      if (bang == "!yt")
+      {
+        active->GetMainFrame()->LoadURL(
+            rest.empty()
+                ? "https://www.youtube.com"
+                : "https://www.youtube.com"
+                  "/results?search_query=" +
+                      enc_rest);
+      }
+      else if (bang == "!gh")
+      {
+        active->GetMainFrame()->LoadURL(
+            rest.empty()
+                ? "https://github.com"
+                : "https://github.com"
+                  "/search?q=" +
+                      enc_rest);
+      }
+      else if (bang == "!w")
+      {
+        active->GetMainFrame()->LoadURL(
+            rest.empty()
+                ? "https://en.wikipedia.org"
+                : "https://en.wikipedia.org"
+                  "/w/index.php?search=" +
+                      enc_rest);
+      }
+      else if (bang == "!r")
+      {
+        active->GetMainFrame()->LoadURL(
+            rest.empty()
+                ? "https://www.reddit.com"
+                : "https://www.reddit.com"
+                  "/search/?q=" +
+                      enc_rest);
+      }
+      else if (bang == "!g")
+      {
+        active->GetMainFrame()->LoadURL(
+            rest.empty()
+                ? "https://www.google.com"
+                : "https://www.google.com"
+                  "/search?q=" +
+                      enc_rest);
+      }
+      else if (bang == "!mdn")
+      {
+        active->GetMainFrame()->LoadURL(
+            rest.empty()
+                ? "https://developer.mozilla.org"
+                : "https://developer.mozilla.org"
+                  "/en-US/search?q=" +
+                      enc_rest);
+      }
+      else if (bang == "!text")
+      {
+        active->GetMainFrame()->LoadURL("chile://text");
+      }
+      else if (bang == "!sys")
+      {
+        active->GetMainFrame()->LoadURL("chile://system");
+      }
+      else if (bang == "!change" || bang == "!changelog")
+      {
+        active->GetMainFrame()->LoadURL("chile://changelog");
+      }
+      else if (raw.rfind("chile://", 0) == 0 || raw.rfind("http://", 0) == 0 ||
+               raw.rfind("https://", 0) == 0 || raw.rfind("file://", 0) == 0)
+      {
+        active->GetMainFrame()->LoadURL(raw);
+      }
+      else if (raw.find('.') != std::string::npos &&
+               raw.find(' ') == std::string::npos)
+      {
+        active->GetMainFrame()->LoadURL("https://" + raw);
+      }
+      else
+      {
+        active->GetMainFrame()->LoadURL(
+            "chile://search?q=" + CefURIEncode(raw, false).ToString());
+      }
+      if (raw.rfind("chile://", 0) == 0 || raw.rfind("http://", 0) == 0 ||
+          raw.rfind("https://", 0) == 0 || raw.rfind("file://", 0) == 0)
+      {
+        active->GetMainFrame()->LoadURL(raw);
+      }
+      else if (raw.find('.') != std::string::npos &&
+               raw.find(' ') == std::string::npos)
+      {
+        active->GetMainFrame()->LoadURL("https://" + raw);
+      }
+      else
+      {
+        active->GetMainFrame()->LoadURL(
+            "chile://search?q=" + CefURIEncode(raw, false).ToString());
+      }
+    }
+    return true;
+  }
+
+  const std::string base_dir = "file:///C:/Users/Penn/Desktop/Chile/chile_ui/";
+
+  if (url.rfind("chile://home", 0) == 0 ||
+      url.rfind("chile://newtab", 0) == 0)
+  {
+    frame->LoadURL(base_dir + "search.html");
+    return true;
+  }
+
+  if (url.rfind("chile://changelog", 0) == 0 ||
+      url.rfind("chile://version", 0) == 0)
+  {
+    frame->LoadURL(base_dir + "changelog.html");
+    return true;
+  }
+
+  if (url.rfind("chile://search", 0) == 0)
+  {
+    size_t query_pos = url.find('?');
+    std::string query_part =
+        (query_pos != std::string::npos) ? url.substr(query_pos) : "";
+    frame->LoadURL(base_dir + "results.html" + query_part);
+    return true;
+  }
+
+  return false;
+}
+
+void SimpleHandler::ShowMainWindow()
+{
+  if (!CefCurrentlyOn(TID_UI))
+  {
+    CefPostTask(TID_UI, base::BindOnce(&SimpleHandler::ShowMainWindow, this));
+    return;
+  }
+  if (browser_list_.empty())
+  {
+    return;
+  }
+  auto main_browser = browser_list_.front();
+  if (auto browser_view = CefBrowserView::GetForBrowser(main_browser))
+  {
+    if (auto window = browser_view->GetWindow())
+    {
+      window->Show();
+    }
+  }
+  else if (is_alloy_style_)
+  {
+    PlatformShowWindow(main_browser);
+  }
+}
+
+void SimpleHandler::CloseAllBrowsers(bool force_close)
+{
+  if (!CefCurrentlyOn(TID_UI))
+  {
+    CefPostTask(TID_UI, base::BindOnce(&SimpleHandler::CloseAllBrowsers, this,
+                                       force_close));
+    return;
+  }
+
+  is_closing_ = true;
+
+  if (browser_list_.empty())
+  {
+    return;
+  }
+
+  for (const auto &browser : browser_list_)
+  {
+    browser->GetHost()->CloseBrowser(force_close);
+  }
+}
+
+#if !defined(OS_MAC)
+void SimpleHandler::PlatformShowWindow(CefRefPtr<CefBrowser> browser)
+{
+  NOTIMPLEMENTED();
+}
+#endif
+
+bool SimpleHandler::OnShowPermissionPrompt(
+    CefRefPtr<CefBrowser> browser,
+    uint64_t prompt_id,
+    const CefString &requesting_origin,
+    uint32_t requested_permissions,
+    CefRefPtr<CefPermissionPromptCallback> callback)
+{
+  CEF_REQUIRE_UI_THREAD();
+  if (requesting_origin.ToString().rfind("file://", 0) == 0 &&
+      (requested_permissions & CEF_PERMISSION_TYPE_GEOLOCATION))
+  {
+    callback->Continue(CEF_PERMISSION_RESULT_ACCEPT);
+    return true;
+  }
+  return false;
+}

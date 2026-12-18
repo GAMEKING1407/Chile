@@ -1,0 +1,26 @@
+[
+  {
+    "id": "classic",
+    "name": "Classic"
+  },
+  {
+    "id": "minimal",
+    "name": "Minimal"
+  },
+  {
+    "id": "editorial",
+    "name": "Editorial"
+  },
+  {
+    "id": "grid",
+    "name": "Grid"
+  },
+  {
+    "id": "top-bar",
+    "name": "Top Bar"
+  },
+  {
+    "id": "productivity",
+    "name": "Productivity"
+  }
+]

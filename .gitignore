@@ -1,0 +1,13 @@
+*.tar
+*.dll
+*.lib
+*.pdb
+*.exe
+*.dat
+*.pak
+*.bin
+build/
+out/
+cef_binary_*/Release/
+cef_binary_*/Debug/
+cef_binary_*/Resources/
