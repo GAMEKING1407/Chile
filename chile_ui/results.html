@@ -1,150 +1,191 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Chile — Search</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body class="results-page">
-    <header>
-      <a class="logo" href="search.html">Chile</a>
-      <form class="search-box" id="resultsSearchForm">
-        <input id="resultsInput" type="text" placeholder="Search Chile..." />
-      </form>
-    </header>
 
-    <div class="meta" id="metaText"></div>
-    <main id="results"></main>
+<head>
+  <meta charset="UTF-8" />
+  <title>Chile — Search</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
 
-    <!-- Settings Button & Theme Popover -->
-    <div class="settings-wrapper" id="settingsWrapper">
-      <button
-        class="settings-btn"
-        id="settingsBtn"
-        type="button"
-        aria-label="Theme Settings"
-      >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <circle cx="12" cy="12" r="3"></circle>
-          <path
-            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-          ></path>
-        </svg>
-        <span>Theme</span>
-      </button>
+<body class="results-page">
+  <header>
+    <a class="logo" href="search.html">Chile</a>
+    <form class="search-box" id="resultsSearchForm">
+      <input id="resultsInput" type="text" placeholder="Search Chile..." />
+    </form>
+  </header>
 
-      <div class="settings-popover" id="settingsPopover">
-        <div class="popover-title">Color Presets</div>
-        <div class="preset-grid" id="presetGrid"></div>
-        <div class="active-theme-label" id="activeThemeLabel">
-          Active: Chile Normal
-        </div>
+  <div class="meta" id="metaText"></div>
+  <main id="results"></main>
+
+  <!-- Settings Button & Theme Popover -->
+  <div class="settings-wrapper" id="settingsWrapper">
+    <button class="settings-btn" id="settingsBtn" type="button" aria-label="Theme Settings">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path
+          d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+        </path>
+      </svg>
+      <span>Theme</span>
+    </button>
+
+    <div class="settings-popover" id="settingsPopover">
+      <div class="popover-title">Color Presets</div>
+      <div class="preset-grid" id="presetGrid"></div>
+      <div class="active-theme-label" id="activeThemeLabel">
+        Active: Chile Normal
       </div>
     </div>
+  </div>
 
-    <script src="theme.js"></script>
+  <script src="theme.js"></script>
 
-    <script>
-      const params = new URLSearchParams(window.location.search);
-      const query = (params.get("q") || "").trim();
-      const input = document.getElementById("resultsInput");
-      const resultsDiv = document.getElementById("results");
-      const metaText = document.getElementById("metaText");
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const query = (params.get("q") || "").trim();
+    const input = document.getElementById("resultsInput");
+    const resultsDiv = document.getElementById("results");
+    const metaText = document.getElementById("metaText");
 
-      input.value = query;
-      if (query) {
-        document.title = `${query} — Chile`;
-        metaText.textContent = `Searching Chile for "${query}"...`;
+    input.value = query;
+    if (query) {
+      document.title = `${query} — Chile`;
+      metaText.textContent = `Searching Chile for "${query}"...`;
+    }
+
+    document
+      .getElementById("resultsSearchForm")
+      .addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const search = input.value.trim();
+
+        if (!search || search.length > 500) return;
+
+        const dest = window.resolveChileQuery(search);
+
+        if (typeof dest !== "string") return;
+
+        const safeDest = sanitizeUrl(
+          new URL(dest, window.location.origin).href
+        );
+
+        if (safeDest) {
+          window.location.assign(safeDest);
+        }
+      });
+
+    function unwrapUrl(rawHref) {
+      try {
+        const full = rawHref.startsWith("//")
+          ? "https:" + rawHref
+          : rawHref;
+
+        const parsed = new URL(full, "https://duckduckgo.com");
+
+        if (parsed.hostname === "duckduckgo.com" &&
+          parsed.searchParams.has("uddg")) {
+          return sanitizeUrl(parsed.searchParams.get("uddg"));
+        }
+
+        return sanitizeUrl(parsed.href);
+      } catch {
+        return null;
       }
+    }
 
-      document
-        .getElementById("resultsSearchForm")
-        .addEventListener("submit", (e) => {
-          e.preventDefault();
-          const dest = window.resolveChileQuery(input.value);
-          if (dest) window.location.href = dest;
+    window.onChileWebHtml = function (htmlText) {
+      try {
+        const doc = new DOMParser().parseFromString(
+          htmlText,
+          "text/html"
+        );
+
+        const blocks = doc.querySelectorAll(".result");
+        const items = [];
+
+        blocks.forEach((block) => {
+          const linkEl = block.querySelector("a.result__a");
+          const snipEl = block.querySelector(".result__snippet");
+
+          if (!linkEl) return;
+
+          const realUrl = unwrapUrl(
+            linkEl.getAttribute("href") || ""
+          );
+
+          const title = linkEl.textContent.trim();
+          const snippet = snipEl
+            ? snipEl.textContent.trim()
+            : "";
+
+          if (!realUrl || !title) return;
+
+          items.push({
+            title,
+            url: realUrl,
+            snippet
+          });
         });
 
-      function unwrapUrl(rawHref) {
-        try {
-          const full = rawHref.startsWith("//") ? "https:" + rawHref : rawHref;
-          const u = new URL(full, "https://duckduckgo.com");
-          if (u.searchParams.has("uddg")) {
-            return u.searchParams.get("uddg");
-          }
-          return u.href;
-        } catch (_) {
-          return rawHref;
+        resultsDiv.replaceChildren();
+
+        if (!items.length) {
+          metaText.textContent =
+            `No web results found for "${query}".`;
+          return;
         }
+
+        metaText.textContent =
+          `Showing ${items.length} results for "${query}"`;
+
+        items.forEach((item) => {
+          const url = new URL(item.url);
+
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const siteRow = document.createElement("div");
+          siteRow.className = "site-row";
+
+          const favicon = document.createElement("img");
+          favicon.alt = "";
+          favicon.src = `${url.origin}/favicon.ico`;
+          favicon.onerror = () => favicon.remove();
+
+          const domain = document.createElement("div");
+          domain.className = "url";
+          domain.textContent = url.hostname.replace(/^www\./, "");
+
+          siteRow.append(favicon, domain);
+
+          const title = document.createElement("a");
+          title.className = "title";
+          title.href = item.url;
+          title.textContent = item.title;
+          title.rel = "noopener noreferrer";
+
+          const snippet = document.createElement("div");
+          snippet.className = "snippet";
+          snippet.textContent = item.snippet;
+
+          card.append(siteRow, title, snippet);
+          resultsDiv.appendChild(card);
+        });
+
+      } catch (err) {
+        console.error("Chile search parsing error:", err);
+
+        metaText.textContent =
+          `Could not parse web results for "${query}".`;
       }
+    };
 
-      window.onChileWebHtml = function (htmlText) {
-        try {
-          const doc = new DOMParser().parseFromString(htmlText, "text/html");
-          const blocks = doc.querySelectorAll(".result");
-          const items = [];
+    window.onChileSearchError = function (msg) {
+      metaText.textContent = `Search error for "${query}" (${msg}).`;
+    };
+  </script>
+</body>
 
-          blocks.forEach((block) => {
-            const linkEl = block.querySelector("a.result__a");
-            const snipEl = block.querySelector(".result__snippet");
-            if (!linkEl) return;
-
-            const realUrl = unwrapUrl(linkEl.getAttribute("href") || "");
-            const title = linkEl.textContent.trim();
-            const snippet = snipEl ? snipEl.textContent.trim() : "";
-
-            if (realUrl.startsWith("http") && title) {
-              items.push({ title, url: realUrl, snippet });
-            }
-          });
-
-          if (!items.length) {
-            metaText.textContent = `No web results found for "${query}".`;
-            return;
-          }
-
-          metaText.textContent = `Showing ${items.length} results for "${query}"`;
-          resultsDiv.innerHTML = items
-            .map((item) => {
-              let domain = "";
-              let origin = "";
-              try {
-                const u = new URL(item.url);
-                domain = u.hostname.replace(/^www\./, "");
-                origin = u.origin;
-              } catch (_) {}
-
-              const favicon = origin
-                ? `<img src="${origin}/favicon.ico" onerror="this.style.display='none'" alt="" />`
-                : "";
-
-              return `
-                <div class="card">
-                  <div class="site-row">
-                    ${favicon}
-                    <div class="url">${domain || item.url}</div>
-                  </div>
-                  <a class="title" href="${item.url}">${item.title}</a>
-                  <div class="snippet">${item.snippet}</div>
-                </div>
-              `;
-            })
-            .join("");
-        } catch (err) {
-          metaText.textContent = `Could not parse web results for "${query}".`;
-        }
-      };
-
-      window.onChileSearchError = function (msg) {
-        metaText.textContent = `Search error for "${query}" (${msg}).`;
-      };
-    </script>
-  </body>
 </html>
