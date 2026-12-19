@@ -18,24 +18,6 @@
     }
   },
   {
-    "id": "soft-rose",
-    "name": "Soft Rose",
-    "dot": "#fda4af",
-    "vars": {
-      "--bg-top": "#fff1f2",
-      "--bg-bottom": "#ffe4e6",
-      "--surface": "#ffffff",
-      "--surface-hover": "#fff5f7",
-      "--border": "#fda4af",
-      "--accent": "#e11d48",
-      "--accent-hover": "#be123c",
-      "--logo-start": "#fb7185",
-      "--logo-end": "#be123c",
-      "--text-main": "#4c0519",
-      "--text-muted": "#9f1239"
-    }
-  },
-  {
     "id": "slate",
     "name": "Slate",
     "dot": "#334155",
@@ -272,19 +254,19 @@
   {
     "id": "ode_to_nana",
     "name": "Ode to Nana",
-    "dot": "#181024",
+    "dot": "#9333ea",
     "vars": {
-      "--bg-top": "#181024",
-      "--bg-bottom": "#0d0814",
-      "--surface": "#221733",
-      "--surface-hover": "#2d1f44",
-      "--border": "#4a326e",
-      "--accent": "#a855f7",
-      "--accent-hover": "#c084fc",
-      "--logo-start": "#d8b4fe",
-      "--logo-end": "#9333ea",
-      "--text-main": "#f5f3ff",
-      "--text-muted": "#c4b5fd"
+      "--bg-top": "#2e174d",
+      "--bg-bottom": "#1b0d30",
+      "--surface": "#3a1e61",
+      "--surface-hover": "#482678",
+      "--border": "#6b3fa0",
+      "--accent": "#c084fc",
+      "--accent-hover": "#e9d5ff",
+      "--logo-start": "#f3e8ff",
+      "--logo-end": "#a855f7",
+      "--text-main": "#faf5ff",
+      "--text-muted": "#d8b4fe"
     }
   },
   {

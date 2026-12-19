@@ -1,4 +1,5 @@
-﻿// Copyright (c) 2013 The Chromium Embedded Framework Authors. All rights
+#include <algorithm>
+// Copyright (c) 2013 The Chromium Embedded Framework Authors. All rights
 // reserved. Use of this source code is governed by a BSD-style license that
 // can be found in the LICENSE file.
 
@@ -201,7 +202,7 @@ void SimpleApp::OnContextInitialized()
   }
 
   CefRefPtr<CefBrowserView> shell_view = CefBrowserView::CreateBrowserView(
-      handler, "../chile_ui/shell.html",
+      handler, []() { wchar_t p[MAX_PATH]; GetFullPathNameW(L"../chile_ui/shell.html", MAX_PATH, p, nullptr); std::wstring w(p); std::replace(w.begin(), w.end(), L'\\', L'/'); return "file:///" + std::string(w.begin(), w.end()); }(),
       browser_settings, nullptr, nullptr,
       new SimpleBrowserViewDelegate(runtime_style, true));
 
