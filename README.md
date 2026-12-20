@@ -27,3 +27,8 @@ Please leave a star- I really put effort into this.
 ## NOTES
 
 Note on **Windows SmartScreen**: Because Chile is an independent open-source project without an expensive commercial code-signing certificate yet, Windows SmartScreen may show a warning on first launch.
+
+## RECOGNITION
+
+* Chile is listed in [desktop-web-browsers](https://github.com/nerdyslacker/desktop-web-browsers/tree/main), a community-maintained directory of desktop web browsers.
+
