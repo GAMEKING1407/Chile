@@ -16,3 +16,14 @@ Download `ChileSetup.zip` from [GitHub Releases](https://github.com/gameking1407
 ## License
 
 Chile is licensed under the [Mozilla Public License 2.0](./LICENSE). The release also includes the CEF license and credits.
+
+## About
+
+Chile was programmed by me(@GAMEKING1407) because I wanted a better browsing experience. We'll always love you Nana...
+If you want to contribute- open a Pull Request.
+
+Please leave a star- I really put effort into this.
+
+## NOTES
+
+Note on **Windows SmartScreen**: Because Chile is an independent open-source project without an expensive commercial code-signing certificate yet, Windows SmartScreen may show a warning on first launch.
