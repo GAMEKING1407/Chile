@@ -338,6 +338,105 @@ header .logo {
   color: var(--text-muted);
 }
 
+.settings-page header {
+  max-width: 900px;
+  margin: 0 auto 24px;
+}
+
+.settings-page-heading {
+  flex: 1;
+  font-size: 24px;
+}
+
+.settings-home-link,
+.settings-page-link {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.settings-page-link {
+  display: inline-block;
+  margin-top: 12px;
+}
+
+.settings-home-link:hover,
+.settings-page-link:hover {
+  text-decoration: underline;
+}
+
+.settings-content {
+  display: grid;
+  gap: 18px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.settings-section {
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.settings-section h2 {
+  margin-bottom: 8px;
+  font-size: 19px;
+}
+
+.settings-section h3 {
+  margin: 20px 0 12px;
+  font-size: 14px;
+}
+
+.settings-section > p {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.settings-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.settings-option span {
+  display: grid;
+  gap: 4px;
+}
+
+.settings-option small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.settings-option select {
+  min-width: 130px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-main);
+}
+
+.settings-option input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.settings-save-status {
+  min-height: 18px;
+  margin-top: 12px;
+}
+
 /* --- Homepage Layout Presets (json/layout_presets.json) --- */
 body.home-page[data-layout="classic"] {
   justify-content: center;

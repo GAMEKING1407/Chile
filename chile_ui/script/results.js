@@ -1,3 +1,5 @@
+import { evaluateInstantAnswer } from "./calculator.js";
+
 const params = new URLSearchParams(window.location.search);
 const query = (params.get("q") || "").trim();
 const input = document.getElementById("resultsInput");
@@ -16,7 +18,8 @@ function sanitizeUrl(rawUrl) {
     try {
         const parsed = new URL(rawUrl, window.location.href);
         const allowed = ["http:", "https:", "file:"];
-        return allowed.includes(parsed.protocol) ? parsed.href : null;
+        if (allowed.includes(parsed.protocol)) return parsed.href;
+        return parsed.href === "chile://settings" ? parsed.href : null;
     } catch {
         return null;
     }
@@ -35,9 +38,7 @@ document
     
     if (typeof dest !== "string") return;
     
-    const safeDest = sanitizeUrl(
-        new URL(dest, window.location.origin).href
-    );
+    const safeDest = sanitizeUrl(dest);
     
     if (safeDest) {
         window.location.assign(safeDest);
@@ -74,104 +75,6 @@ function unwrapUrl(rawHref) {
         }
     }
     
-    function formatNumber(n) {
-        if (!Number.isFinite(n)) return null;
-        if (Math.abs(n - Math.round(n)) < 1e-9 && Math.abs(n) < 1e15) {
-            return String(Math.round(n));
-        }
-        return String(parseFloat(n.toFixed(6)));
-    }
-    
-    function evaluateUnitConversion(q) {
-        const match = q.match(/^(-?\d+(?:\.\d+)?)\s*([a-zA-Z°]+)\s+(?:to|in)\s+([a-zA-Z°]+)$/i);
-        if (!match) return null;
-        
-        const val = parseFloat(match[1]);
-        const rawFrom = match[2].toLowerCase().replace("°", "");
-        const rawTo = match[3].toLowerCase().replace("°", "");
-        
-        const aliases = {
-            c: "C", celsius: "C", f: "F", fahrenheit: "F", k: "K", kelvin: "K",
-            m: "m", meter: "m", meters: "m", km: "km", kilometer: "km", kilometers: "km",
-            cm: "cm", centimeter: "cm", centimeters: "cm", mm: "mm", millimeter: "mm", millimeters: "mm",
-            mi: "mi", mile: "mi", miles: "mi", ft: "ft", foot: "ft", feet: "ft",
-            in: "in", inch: "in", inches: "in", yd: "yd", yard: "yd", yards: "yd",
-            kg: "kg", kilogram: "kg", kilograms: "kg", g: "g", gram: "g", grams: "g",
-            lb: "lb", lbs: "lb", pound: "lb", pounds: "lb", oz: "oz", ounce: "oz", ounces: "oz",
-            b: "B", byte: "B", bytes: "B", kb: "KB", mb: "MB", gb: "GB", tb: "TB"
-        };
-        
-        const u1 = aliases[rawFrom];
-        const u2 = aliases[rawTo];
-        if (!u1 || !u2 || u1 === u2) return null;
-        
-        if (["C", "F", "K"].includes(u1) && ["C", "F", "K"].includes(u2)) {
-            const c = u1 === "C" ? val : u1 === "F" ? ((val - 32) * 5) / 9 : val - 273.15;
-            const out = u2 === "C" ? c : u2 === "F" ? (c * 9) / 5 + 32 : c + 273.15;
-            return {
-                label: "Temperature Conversion",
-                input: `${formatNumber(val)} °${u1}`,
-                answer: `${formatNumber(out)} °${u2}`
-            };
-        }
-        
-        const table = {
-            m: [0, 1], km: [0, 1000], cm: [0, 0.01], mm: [0, 0.001],
-            mi: [0, 1609.344], ft: [0, 0.3048], in: [0, 0.0254], yd: [0, 0.9144],
-            kg: [1, 1], g: [1, 0.001], lb: [1, 0.45359237], oz: [1, 0.028349523],
-            B: [2, 1], KB: [2, 1024], MB: [2, 1048576], GB: [2, 1073741824], TB: [2, 1099511627776]
-        };
-        
-        if (table[u1] && table[u2] && table[u1][0] === table[u2][0]) {
-            const out = (val * table[u1][1]) / table[u2][1];
-            return {
-                label: "Unit Conversion",
-                input: `${formatNumber(val)} ${u1}`,
-                answer: `${formatNumber(out)} ${u2}`
-            };
-        }
-        return null;
-    }
-    
-    function evaluateInstantAnswer(rawQuery) {
-        const q = rawQuery.trim().replace(/=$/, "").trim();
-        if (!q) return null;
-        
-        const unitRes = evaluateUnitConversion(q);
-        if (unitRes) return unitRes;
-        
-        if (!/[+\-*/%^()]|\b(?:sqrt|sin|cos|tan|log|ln|abs|pi|e)\b/i.test(q)) {
-            return null;
-        }
-        
-        const sanitized = q
-        .replace(/\^/g, "**")
-        .replace(/\bpi\b/gi, "Math.PI")
-        .replace(/\be\b/gi, "Math.E")
-        .replace(/\b(sqrt|sin|cos|tan|abs|log)\b/gi, (_, fn) =>
-            fn.toLowerCase() === "log" ? "Math.log10" : `Math.${fn.toLowerCase()}`
-    )
-    .replace(/\bln\b/gi, "Math.log");
-    
-    const stripped = sanitized.replace(/Math\.(PI|E|sqrt|sin|cos|tan|abs|log10|log)/g, "");
-    if (/[^0-9+\-*/%.()\s]/.test(stripped)) return null;
-    
-    try {
-        const result = Function(`"use strict"; return (${sanitized});`)();
-        const formatted = formatNumber(result);
-        if (formatted && formatted !== q) {
-            return {
-                label: "Calculator",
-                input: `${q} =`,
-                answer: formatted
-            };
-        }
-    } catch {
-        return null;
-    }
-    return null;
-}
-
 function renderInstantCard(instant) {
     if (!instant) return null;
     
@@ -304,6 +207,10 @@ window.onChileWebHtml = function (htmlText) {
             title.href = item.url;
             title.textContent = item.title;
             title.rel = "noopener noreferrer";
+            title.target =
+                localStorage.getItem("chile-open-results-new-tab") === "true"
+                    ? "_blank"
+                    : "_self";
             const snippet = document.createElement("div");
             snippet.className = "snippet";
             snippet.textContent = item.snippet;

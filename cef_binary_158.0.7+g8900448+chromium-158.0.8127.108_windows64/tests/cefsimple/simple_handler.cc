@@ -532,7 +532,7 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
         if (bang.empty() &&
             (word == "!yt" || word == "!gh" || word == "!w" || word == "!r" ||
              word == "!g" || word == "!mdn" || word == "!text" ||
-             word == "!sys"))
+             word == "!settings" || word == "!sys"))
         {
           bang = word;
         }
@@ -551,7 +551,7 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
         if (bang.empty() &&
             (word == "!yt" || word == "!gh" || word == "!w" || word == "!r" ||
              word == "!g" || word == "!mdn" || word == "!text" ||
-             word == "!sys" || word == "!change" ||
+             word == "!settings" || word == "!sys" || word == "!change" ||
              word == "!changelog"))
         {
           bang = word;
@@ -622,6 +622,10 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
       {
         active->GetMainFrame()->LoadURL("chile://text");
       }
+      else if (bang == "!settings")
+      {
+        active->GetMainFrame()->LoadURL("chile://settings");
+      }
       else if (bang == "!sys")
       {
         active->GetMainFrame()->LoadURL("chile://system");
@@ -645,21 +649,6 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
         active->GetMainFrame()->LoadURL(
             "chile://search?q=" + CefURIEncode(raw, false).ToString());
       }
-      if (raw.rfind("chile://", 0) == 0 || raw.rfind("http://", 0) == 0 ||
-          raw.rfind("https://", 0) == 0 || raw.rfind("file://", 0) == 0)
-      {
-        active->GetMainFrame()->LoadURL(raw);
-      }
-      else if (raw.find('.') != std::string::npos &&
-               raw.find(' ') == std::string::npos)
-      {
-        active->GetMainFrame()->LoadURL("https://" + raw);
-      }
-      else
-      {
-        active->GetMainFrame()->LoadURL(
-            "chile://search?q=" + CefURIEncode(raw, false).ToString());
-      }
     }
     return true;
   }
@@ -670,6 +659,12 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
       url.rfind("chile://newtab", 0) == 0)
   {
     frame->LoadURL(base_dir + "search.html");
+    return true;
+  }
+
+  if (url.rfind("chile://settings", 0) == 0)
+  {
+    frame->LoadURL(base_dir + "settings.html");
     return true;
   }
 

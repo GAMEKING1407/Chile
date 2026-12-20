@@ -7,6 +7,7 @@ window.CHILE_BANGS = {
   "!mdn": "https://mozilla.org" + "/en-US/search?q=",
   "!change": "chile://changelog",
   "!changelog": "chile://changelog",
+  "!settings": "chile://settings",
 };
 
 window.resolveChileQuery = function (rawInput) {

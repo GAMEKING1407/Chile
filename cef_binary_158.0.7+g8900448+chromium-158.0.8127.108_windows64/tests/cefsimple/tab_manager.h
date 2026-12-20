@@ -203,6 +203,10 @@ namespace chile_tabs
                         t.url = "chile://search" +
                                 (q_pos != std::string::npos ? url.substr(q_pos) : "");
                     }
+                    else if (url.find("chile_ui/settings.html") != std::string::npos)
+                    {
+                        t.url = "chile://settings";
+                    }
                     else if (url.find("chile_ui/text.html") != std::string::npos)
                     {
                         t.url = "chile://text";

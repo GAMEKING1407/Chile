@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings — Chile</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body class="results-page settings-page">
+    <header>
+      <a class="logo" href="chile://home">Chile</a>
+      <h1 class="settings-page-heading">Settings</h1>
+    </header>
+
+    <main class="settings-content">
+      <section class="settings-section">
+        <h2>Appearance</h2>
+        <p>Choose the colors and layout used on your Chile home page.</p>
+
+        <h3>Color presets</h3>
+        <div class="preset-grid" id="presetGrid"></div>
+        <div class="active-theme-label" id="activeThemeLabel">
+          Active: Chile Normal
+        </div>
+
+        <h3>Homepage layout</h3>
+        <div class="layout-grid" id="layoutGrid"></div>
+      </section>
+
+      <section class="settings-section">
+        <h2>Search and calculator</h2>
+
+        <label class="settings-option" for="calculatorAngleMode">
+          <span>
+            <strong>Calculator angle mode</strong>
+            <small>Choose how trigonometry functions interpret angles.</small>
+          </span>
+          <select id="calculatorAngleMode">
+            <option value="radians">Radians</option>
+            <option value="degrees">Degrees</option>
+          </select>
+        </label>
+
+        <label class="settings-option" for="openResultsInNewTab">
+          <span>
+            <strong>Open web results in a new tab</strong>
+            <small>Keep your Chile search results open while browsing.</small>
+          </span>
+          <input id="openResultsInNewTab" type="checkbox" />
+        </label>
+
+        <p class="settings-save-status" id="settingsSaveStatus" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <script src="script/theme.js"></script>
+    <script src="script/settings.js"></script>
+  </body>
+</html>
