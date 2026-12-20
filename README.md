@@ -11,7 +11,7 @@ Chile is a Windows x64 desktop browser built with the Chromium Embedded Framewor
 
 ## Download and install
 
-Download `ChileSetup.exe` from [GitHub Releases](https://github.com/gameking1407/chile/releases) and run it. The installer is for the current Windows user and does not require administrator access.
+Download `ChileSetup.zip` from [GitHub Releases](https://github.com/gameking1407/chile/releases) and run it. The installer is for the current Windows user and does not require administrator access.
 
 ## License
 
