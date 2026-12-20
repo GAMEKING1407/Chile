@@ -23,7 +23,6 @@
         border-bottom: 1px solid var(--border);
       }
 
-      /* Top Tab Strip (38px) */
       .tab-strip {
         display: flex;
         align-items: center;
@@ -244,7 +243,7 @@
       const fwdBtn = document.getElementById("fwdBtn");
 
       function sendCmd(cmd) {
-        // Trigger OnBeforeBrowse in C++ without navigating shell.html away
+        // Trigger OnBeforeBrowse in C++ - don't banish this file
         fetch(cmd).catch(() => {});
         const a = document.createElement("a");
         a.href = cmd;
