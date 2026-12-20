@@ -8,7 +8,7 @@ const metaText = document.getElementById("metaText");
 
 input.value = query;
 if (query) {
-    document.title = `${query} — Chile`;
+    document.title = `${query} - Chile`;
     metaText.textContent = `Searching Chile for "${query}"...`;
 }
 
