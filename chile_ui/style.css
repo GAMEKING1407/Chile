@@ -766,6 +766,22 @@ body.home-page[data-layout="productivity"] .chip-icon-box {
   gap: 10px;
 }
 
+.update-modal {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.update-modal-version {
+  color: var(--text-main);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.update-modal-description {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .shortcut-modal input {
   height: 38px;
   padding: 0 14px;
@@ -806,6 +822,10 @@ body.home-page[data-layout="productivity"] .chip-icon-box {
   background: var(--accent);
   border-color: var(--accent);
   color: #ffffff;
+}
+
+.update-download {
+  text-decoration: none;
 }
 
 /* --- Top-Left Ambient Clock & Date Pill --- */

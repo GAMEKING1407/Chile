@@ -196,6 +196,40 @@
       </form>
     </div>
 
+    <div
+      class="modal-backdrop"
+      id="updateModalBackdrop"
+      role="presentation"
+      aria-hidden="true"
+    >
+      <section
+        class="shortcut-modal update-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="updateModalTitle"
+        aria-describedby="updateModalDescription"
+      >
+        <div class="popover-title" id="updateModalTitle">Chile update</div>
+        <p class="update-modal-version" id="updateModalVersion"></p>
+        <p class="update-modal-description" id="updateModalDescription">
+          Download and run the latest installer to update Chile.
+        </p>
+        <div class="modal-actions">
+          <button type="button" class="modal-btn cancel" id="dismissUpdateBtn">
+            Not now
+          </button>
+          <a
+            class="modal-btn save update-download"
+            id="updateDownloadLink"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Reinstall Chile
+          </a>
+        </div>
+      </section>
+    </div>
+
     <!-- Clock, Memory and Weather -->
     <div class="weather-widget-wrapper" id="weatherWidgetWrapper">
       <div class="clock-pill" id="clockPill">
@@ -788,5 +822,6 @@
     </script>
 
     <script src="script/theme.js"></script>
+    <script src="script/updater.js"></script>
   </body>
 </html>
