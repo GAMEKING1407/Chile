@@ -24,6 +24,7 @@ OutputBaseFilename=ChileSetup
 Compression=lzma2/normal
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\chile_ui\icon.ico
 UninstallDisplayIcon={app}\Release\Chile.exe
 
 [Tasks]
