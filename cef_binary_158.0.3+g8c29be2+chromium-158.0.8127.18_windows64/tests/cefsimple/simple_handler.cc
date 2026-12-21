@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2013 The Chromium Embedded Framework Authors. All rights
+// Copyright (c) 2013 The Chromium Embedded Framework Authors. All rights
 // reserved. Use of this source code is governed by a BSD-style license that
 // can be found in the LICENSE file.
 
@@ -663,7 +663,7 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
     return true;
   }
 
-  const std::string base_dir = "../chile_ui/";
+  const std::string base_dir = "file:///C:/Users/Penn/Desktop/Chile/chile_ui/";
 
   if (url.rfind("chile://home", 0) == 0 ||
       url.rfind("chile://newtab", 0) == 0)

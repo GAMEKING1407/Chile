@@ -1,4 +1,4 @@
-﻿#ifndef CHILE_SERVER_H_
+#ifndef CHILE_SERVER_H_
 #define CHILE_SERVER_H_
 
 #include <cctype>

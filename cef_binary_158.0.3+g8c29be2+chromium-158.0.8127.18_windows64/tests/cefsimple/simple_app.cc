@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2013 The Chromium Embedded Framework Authors. All rights
+// Copyright (c) 2013 The Chromium Embedded Framework Authors. All rights
 // reserved. Use of this source code is governed by a BSD-style license that
 // can be found in the LICENSE file.
 
@@ -201,7 +201,7 @@ void SimpleApp::OnContextInitialized()
   }
 
   CefRefPtr<CefBrowserView> shell_view = CefBrowserView::CreateBrowserView(
-      handler, "../chile_ui/shell.html",
+      handler, "file:///C:/Users/Penn/Desktop/Chile/chile_ui/shell.html",
       browser_settings, nullptr, nullptr,
       new SimpleBrowserViewDelegate(runtime_style, true));
 
