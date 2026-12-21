@@ -7,7 +7,7 @@
 #endif
 
 #define AppName "Chile"
-#define AppVersion "0.2.1"
+#define AppVersion "1.1.5"
 
 [Setup]
 AppId={{7B39ED39-B14E-48C1-890A-2E1594F2D01B}
