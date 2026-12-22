@@ -783,6 +783,7 @@ void SimpleHandler::OnLoadEnd(
                             .ToString();
 
     chile_server::FetchSearchResults(frame, query);
+    chile_server::FetchImageSearchResults(frame, query);
     return;
   }
 

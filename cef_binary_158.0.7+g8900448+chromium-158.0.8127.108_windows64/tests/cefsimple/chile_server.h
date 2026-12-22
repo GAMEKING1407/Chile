@@ -67,6 +67,147 @@ namespace chile_server
     IMPLEMENT_REFCOUNTING(SearchRequestClient);
   };
 
+  class ImageSearchRequestClient : public CefURLRequestClient
+  {
+  public:
+    ImageSearchRequestClient(CefRefPtr<CefFrame> frame,
+                             const std::string &query)
+        : frame_(frame), query_(query) {}
+
+    static std::string ExtractVqd(const std::string &html)
+    {
+      const char *prefixes[] = {"vqd='", "vqd=\"", "vqd="};
+      for (const char *prefix : prefixes)
+      {
+        size_t pos = html.find(prefix);
+        if (pos == std::string::npos)
+          continue;
+        pos += std::char_traits<char>::length(prefix);
+        while (pos < html.size() &&
+               (html[pos] == ' ' || html[pos] == '"' || html[pos] == '\''))
+          pos++;
+        size_t end = pos;
+        while (end < html.size() &&
+               html[end] != '&' && html[end] != '"' &&
+               html[end] != '\'' && html[end] != ' ')
+          end++;
+        if (end > pos)
+          return html.substr(pos, end - pos);
+      }
+
+      size_t pos = html.find("\"vqd\"");
+      if (pos != std::string::npos)
+      {
+        pos = html.find(':', pos);
+        if (pos != std::string::npos)
+        {
+          pos++;
+          while (pos < html.size() &&
+                 (html[pos] == ' ' || html[pos] == '"'))
+            pos++;
+          size_t end = pos;
+          while (end < html.size() && html[end] != '"')
+            end++;
+          if (end > pos)
+            return html.substr(pos, end - pos);
+        }
+      }
+      return "";
+    }
+
+    void OnRequestComplete(CefRefPtr<CefURLRequest> request) override
+    {
+      CEF_REQUIRE_UI_THREAD();
+      if (!frame_ || !frame_->IsValid())
+        return;
+
+      if (!requesting_results_)
+      {
+        if (request->GetRequestStatus() == UR_SUCCESS)
+        {
+          std::string vqd = ExtractVqd(data_);
+          if (!vqd.empty())
+          {
+            requesting_results_ = true;
+            data_.clear();
+
+            std::string encoded_query = CefURIEncode(query_, false).ToString();
+            std::string encoded_vqd = CefURIEncode(vqd, false).ToString();
+            CefRefPtr<CefRequest> req = CefRequest::Create();
+            req->SetURL(
+                "https://duckduckgo.com/i.js?l=us-en&o=json&q=" +
+                encoded_query + "&vqd=" + encoded_vqd +
+                "&f=%2C%2C%2C%2C");
+            req->SetMethod("GET");
+
+            CefRequest::HeaderMap headers;
+            headers.emplace(
+                "User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/130.0.0.0 Safari/537.36");
+            headers.emplace("Referer",
+                            "https://duckduckgo.com/");
+            headers.emplace("Accept", "application/json");
+            req->SetHeaderMap(headers);
+
+            CefURLRequest::Create(req, this, nullptr);
+            return;
+          }
+        }
+
+        ExecuteEmptyResult();
+        return;
+      }
+
+      if (request->GetRequestStatus() != UR_SUCCESS || data_.empty())
+      {
+        ExecuteEmptyResult();
+        return;
+      }
+
+      std::string safe_b64 = CefBase64Encode(data_.data(), data_.size());
+      frame_->ExecuteJavaScript(
+          "if (window.onChileImageJson) {"
+          "  const bytes = Uint8Array.from(atob('" + safe_b64 +
+          "'), c => c.charCodeAt(0));"
+          "  window.onChileImageJson(new TextDecoder('utf-8').decode(bytes));"
+          "}",
+          frame_->GetURL(), 0);
+    }
+
+    void ExecuteEmptyResult()
+    {
+      frame_->ExecuteJavaScript(
+          "if (window.onChileImageJson) "
+          "window.onChileImageJson('{\"results\":[]}');",
+          frame_->GetURL(), 0);
+    }
+
+    void OnDownloadData(CefRefPtr<CefURLRequest> request,
+                        const void *data,
+                        size_t data_length) override
+    {
+      data_.append(static_cast<const char *>(data), data_length);
+    }
+
+    void OnUploadProgress(CefRefPtr<CefURLRequest>, int64_t, int64_t) override {}
+    void OnDownloadProgress(CefRefPtr<CefURLRequest>, int64_t, int64_t) override {}
+    bool GetAuthCredentials(bool, const CefString &, int, const CefString &,
+                            const CefString &,
+                            CefRefPtr<CefAuthCallback>) override
+    {
+      return false;
+    }
+
+  private:
+    CefRefPtr<CefFrame> frame_;
+    std::string query_;
+    std::string data_;
+    bool requesting_results_ = false;
+    IMPLEMENT_REFCOUNTING(ImageSearchRequestClient);
+  };
+
   inline void FetchSearchResults(CefRefPtr<CefFrame> frame,
                                  const std::string &query)
   {
@@ -86,6 +227,28 @@ namespace chile_server
     req->SetHeaderMap(headers);
 
     CefURLRequest::Create(req, new SearchRequestClient(frame, query), nullptr);
+  }
+
+  inline void FetchImageSearchResults(CefRefPtr<CefFrame> frame,
+                                      const std::string &query)
+  {
+    std::string encoded = CefURIEncode(query, false).ToString();
+    CefRefPtr<CefRequest> req = CefRequest::Create();
+    req->SetURL("https://duckduckgo.com/?q=" + encoded +
+                "&iax=images&ia=images");
+    req->SetMethod("GET");
+
+    CefRequest::HeaderMap headers;
+    headers.emplace(
+        "User-Agent",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/130.0.0.0 Safari/537.36");
+    headers.emplace("Accept-Language", "en-US,en;q=0.9");
+    req->SetHeaderMap(headers);
+
+    CefURLRequest::Create(req, new ImageSearchRequestClient(frame, query),
+                          nullptr);
   }
 
   class WeatherRequestClient : public CefURLRequestClient

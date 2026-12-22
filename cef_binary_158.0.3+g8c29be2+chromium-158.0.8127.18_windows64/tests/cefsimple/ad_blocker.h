@@ -40,7 +40,6 @@ namespace chile_adblock
                 buf << in.rdbuf();
                 std::string content = buf.str();
 
-                // Extract quoted strings from the JSON array
                 size_t pos = 0;
                 while ((pos = content.find('"', pos)) != std::string::npos)
                 {

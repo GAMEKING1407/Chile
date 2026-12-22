@@ -5,6 +5,7 @@ const query = (params.get("q") || "").trim();
 const input = document.getElementById("resultsInput");
 const resultsDiv = document.getElementById("results");
 const metaText = document.getElementById("metaText");
+const searchTabs = document.getElementById("searchTabs");
 
 input.value = query;
 if (query) {
@@ -13,6 +14,41 @@ if (query) {
 }
 
 export { query };
+
+let activeMode = new URLSearchParams(window.location.search).get("type") === "images"
+    ? "images"
+    : "web";
+let webItems = null;
+let imageItems = null;
+
+function setActiveMode(mode, updateUrl = true) {
+    activeMode = mode === "images" ? "images" : "web";
+    searchTabs?.querySelectorAll(".search-tab").forEach((tab) => {
+        tab.classList.toggle("active", tab.dataset.mode === activeMode);
+    });
+
+    if (updateUrl) {
+        const url = new URL(window.location.href);
+        if (activeMode === "images") {
+            url.searchParams.set("type", "images");
+        } else {
+            url.searchParams.delete("type");
+        }
+        history.replaceState(null, "", url);
+    }
+
+    if (activeMode === "images") {
+        renderImageResults();
+    } else {
+        renderWebResults();
+    }
+}
+
+searchTabs?.querySelectorAll(".search-tab").forEach((tab) => {
+    tab.addEventListener("click", () => setActiveMode(tab.dataset.mode));
+});
+
+setActiveMode(activeMode, false);
 
 function sanitizeUrl(rawUrl) {
     try {
@@ -35,9 +71,13 @@ document
     
     if (!search || search.length > 500) return;
     
-    const dest = await window.resolveChileQuery(search);
+    let dest = await window.resolveChileQuery(search);
     
     if (typeof dest !== "string") return;
+
+    if (dest.startsWith("results.html?q=") && activeMode === "images") {
+        dest += "&type=images";
+    }
     
     const safeDest = sanitizeUrl(dest);
     
@@ -128,100 +168,185 @@ function renderInstantCard(instant) {
     return card;
 }
 
-const instantCard = renderInstantCard(evaluateInstantAnswer(query));
-if (instantCard) {
-    resultsDiv.appendChild(instantCard);
+function renderWebResults() {
+    resultsDiv.classList.remove("image-mode");
+
+    if (webItems === null) {
+        metaText.textContent = `Searching Chile for "${query}"...`;
+        resultsDiv.replaceChildren();
+        return;
+    }
+
+    resultsDiv.replaceChildren();
+
+    const topInstant = renderInstantCard(evaluateInstantAnswer(query));
+    if (topInstant) {
+        resultsDiv.appendChild(topInstant);
+    }
+
+    if (!webItems.length && !topInstant) {
+        metaText.textContent = `No web results found for "${query}".`;
+        return;
+    }
+
+    metaText.textContent =
+        webItems.length
+            ? `Showing ${webItems.length} site results for "${query}"`
+            : `Showing an instant answer for "${query}"`;
+
+    webItems.forEach((item) => {
+        let url;
+        try {
+            url = new URL(item.url);
+        } catch {
+            return;
+        }
+
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const siteRow = document.createElement("div");
+        siteRow.className = "site-row";
+
+        const favicon = document.createElement("img");
+        favicon.alt = "";
+        favicon.src = `${url.origin}/favicon.ico`;
+        favicon.onerror = () => favicon.remove();
+
+        const domain = document.createElement("div");
+        domain.className = "url";
+        domain.textContent = url.hostname.replace(/^www\./, "");
+        siteRow.append(favicon, domain);
+
+        const title = document.createElement("a");
+        title.className = "title";
+        title.href = item.url;
+        title.textContent = item.title;
+        title.rel = "noopener noreferrer";
+        title.target =
+            localStorage.getItem("chile-open-results-new-tab") === "true"
+                ? "_blank"
+                : "_self";
+
+        const snippet = document.createElement("div");
+        snippet.className = "snippet";
+        snippet.textContent = item.snippet;
+        card.append(siteRow, title, snippet);
+        resultsDiv.appendChild(card);
+    });
+}
+
+function renderImageResults() {
+    resultsDiv.classList.add("image-mode");
+
+    if (imageItems === null) {
+        metaText.textContent = `Searching images for "${query}"...`;
+        resultsDiv.replaceChildren();
+        return;
+    }
+
+    resultsDiv.replaceChildren();
+
+    if (!imageItems.length) {
+        metaText.textContent = `No image results found for "${query}".`;
+        return;
+    }
+
+    metaText.textContent = `Showing ${imageItems.length} image results for "${query}"`;
+
+    imageItems.forEach((item) => {
+        if (!sanitizeUrl(item.imageUrl) || !sanitizeUrl(item.sourceUrl)) return;
+
+        const card = document.createElement("article");
+        card.className = "card image-result";
+
+        const imageLink = document.createElement("a");
+        imageLink.className = "image-result-link";
+        imageLink.href = item.imageUrl;
+        imageLink.target =
+            localStorage.getItem("chile-open-results-new-tab") === "true"
+                ? "_blank"
+                : "_self";
+        imageLink.rel = "noopener noreferrer";
+
+        const image = document.createElement("img");
+        image.src = item.thumbnailUrl || item.imageUrl;
+        image.alt = item.title || `Image result for ${query}`;
+        image.loading = "lazy";
+        image.referrerPolicy = "no-referrer";
+        image.onerror = () => card.remove();
+        imageLink.append(image);
+
+        const title = document.createElement("a");
+        title.className = "image-result-title";
+        title.href = item.sourceUrl;
+        title.textContent = item.title || item.sourceUrl;
+        title.title = item.title || item.sourceUrl;
+        title.target =
+            localStorage.getItem("chile-open-results-new-tab") === "true"
+                ? "_blank"
+                : "_self";
+        title.rel = "noopener noreferrer";
+
+        card.append(imageLink, title);
+        resultsDiv.appendChild(card);
+    });
 }
 
 window.onChileWebHtml = function (htmlText) {
     try {
-        const doc = new DOMParser().parseFromString(
-            htmlText,
-            "text/html"
-        );
-        
+        const doc = new DOMParser().parseFromString(htmlText, "text/html");
         const blocks = doc.querySelectorAll(".result");
         const items = [];
-        
+
         blocks.forEach((block) => {
             if (block.classList.contains("result--ad")) return;
-            
+
             const linkEl = block.querySelector("a.result__a");
             const snipEl = block.querySelector(".result__snippet");
-            
             if (!linkEl) return;
-            
-            const realUrl = unwrapUrl(
-                linkEl.getAttribute("href") || ""
-            );
-            
+
+            const realUrl = unwrapUrl(linkEl.getAttribute("href") || "");
             const title = linkEl.textContent.trim();
             const snippet = snipEl
-            ? snipEl.textContent.trim().replace(/\[\d+\]|\[nb \d+\]/g, "")
-            : "";
-            
+                ? snipEl.textContent.trim().replace(/\[\d+\]|\[nb \d+\]/g, "")
+                : "";
+
             if (!realUrl || !title) return;
-            
-            items.push({
-                title,
-                url: realUrl,
-                snippet
-            });
+            items.push({ title, url: realUrl, snippet });
         });
-        
-        resultsDiv.replaceChildren();
-        
-        const topInstant = renderInstantCard(evaluateInstantAnswer(query));
-        if (topInstant) {
-            resultsDiv.appendChild(topInstant);
-        }
-        
-        if (!items.length && !topInstant) {
-            metaText.textContent =
-            `No web results found for "${query}".`;
-            return;
-        }
-        
-        metaText.textContent =
-        `Showing ${items.length} results for "${query}"`;
-        
-        items.forEach((item) => {
-            const url = new URL(item.url);
-            
-            const card = document.createElement("div");
-            card.className = "card";
-            
-            const siteRow = document.createElement("div");
-            siteRow.className = "site-row";
-            
-            const favicon = document.createElement("img");
-            favicon.alt = "";
-            favicon.src = `${url.origin}/favicon.ico`;
-            favicon.onerror = () => favicon.remove();
-            
-            const domain = document.createElement("div");
-            domain.className = "url";
-            domain.textContent = url.hostname.replace(/^www\./, "");
-            siteRow.append(favicon, domain);
-            const title = document.createElement("a");
-            title.className = "title";
-            title.href = item.url;
-            title.textContent = item.title;
-            title.rel = "noopener noreferrer";
-            title.target =
-                localStorage.getItem("chile-open-results-new-tab") === "true"
-                    ? "_blank"
-                    : "_self";
-            const snippet = document.createElement("div");
-            snippet.className = "snippet";
-            snippet.textContent = item.snippet;
-            card.append(siteRow, title, snippet);
-            resultsDiv.appendChild(card);
-        });
+
+        webItems = items;
+        if (activeMode === "web") renderWebResults();
     } catch (err) {
         console.error("Chile search parsing error:", err);
-        metaText.textContent =
-        `Could not parse web results for "${query}".`;
+        webItems = [];
+        if (activeMode === "web") {
+            metaText.textContent = `Could not parse web results for "${query}".`;
+        }
+    }
+};
+
+window.onChileImageJson = function (jsonText) {
+    try {
+        const parsed = JSON.parse(jsonText);
+        const items = Array.isArray(parsed.results)
+            ? parsed.results.map((item) => ({
+                imageUrl: typeof item.image === "string" ? item.image : "",
+                thumbnailUrl: typeof item.thumbnail === "string" ? item.thumbnail : "",
+                sourceUrl: typeof item.url === "string" ? item.url : "",
+                title: typeof item.title === "string" ? item.title : "",
+            })).filter((item) => item.imageUrl)
+            : [];
+
+        imageItems = items;
+        if (activeMode === "images") renderImageResults();
+    } catch (err) {
+        console.error("Chile image search parsing error:", err);
+        imageItems = [];
+        if (activeMode === "images") {
+            metaText.textContent = `Could not parse image results for "${query}".`;
+        }
     }
 };
 

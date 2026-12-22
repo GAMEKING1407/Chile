@@ -3,6 +3,153 @@ import { query } from "./results.js";
 const search_query = query.trim().toLowerCase();
 const search_widget = document.getElementById("search-widget");
 
+const definition_match = query.match(/^define(?:\s+(.+))?$/i);
+if (definition_match) {
+  const word = (definition_match[1] || "").trim();
+  const card = document.createElement("section");
+  card.className = "card definition-card";
+  card.setAttribute("aria-live", "polite");
+
+  const heading = document.createElement("h2");
+  heading.className = "definition-word";
+  heading.textContent = word ? `Definition: ${word}` : "Define a word";
+
+  const status = document.createElement("p");
+  status.className = "definition-status";
+  status.textContent = word
+    ? `Looking up “${word}”…`
+    : "Enter a word after “define” to look it up.";
+
+  card.append(heading, status);
+  search_widget.replaceChildren(card);
+
+  function addAttribution(entry) {
+    const attribution = document.createElement("p");
+    attribution.className = "definition-attribution";
+    attribution.append("Source: ");
+
+    const sourceUrl = Array.isArray(entry.sourceUrls)
+      ? entry.sourceUrls.find((url) => typeof url === "string")
+      : null;
+    const license = entry.license;
+
+    function addLink(label, rawUrl) {
+      try {
+        const url = new URL(rawUrl);
+        if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+        const link = document.createElement("a");
+        link.href = url.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = label;
+        attribution.append(link);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    if (!sourceUrl || !addLink("dictionary source", sourceUrl)) {
+      attribution.append("Dictionary API");
+    }
+    if (license && typeof license.url === "string") {
+      attribution.append(" · ");
+      addLink(
+        typeof license.name === "string" ? license.name : "License",
+        license.url,
+      );
+    }
+    card.append(attribution);
+  }
+
+  async function showDefinition() {
+    if (!word) return;
+
+    try {
+      const response = await fetch(
+        `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
+      );
+      if (response.status === 404) {
+        status.textContent = `No definition found for “${word}”.`;
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(`Dictionary API returned ${response.status}.`);
+      }
+
+      const entries = await response.json();
+      const entry = Array.isArray(entries) ? entries[0] : null;
+      if (!entry || !Array.isArray(entry.meanings)) {
+        status.textContent = `No definition found for “${word}”.`;
+        return;
+      }
+
+      if (typeof entry.phonetic === "string" && entry.phonetic) {
+        const phonetic = document.createElement("p");
+        phonetic.className = "definition-phonetic";
+        phonetic.textContent = entry.phonetic;
+        card.insertBefore(phonetic, status);
+      }
+
+      const meanings = document.createElement("div");
+      meanings.className = "definition-meanings";
+      let definitionCount = 0;
+      for (const meaning of entry.meanings) {
+        if (!Array.isArray(meaning.definitions) || !meaning.definitions.length) {
+          continue;
+        }
+
+        const section = document.createElement("section");
+        section.className = "definition-meaning";
+        if (typeof meaning.partOfSpeech === "string") {
+          const partOfSpeech = document.createElement("h3");
+          partOfSpeech.className = "definition-part-of-speech";
+          partOfSpeech.textContent = meaning.partOfSpeech;
+          section.append(partOfSpeech);
+        }
+
+        const list = document.createElement("ol");
+        list.className = "definition-list";
+        for (const item of meaning.definitions) {
+          if (definitionCount >= 6) break;
+          if (!item || typeof item.definition !== "string") continue;
+
+          const definition = document.createElement("li");
+          definition.textContent = item.definition;
+          if (typeof item.example === "string" && item.example) {
+            const example = document.createElement("p");
+            example.className = "definition-example";
+            example.textContent = `Example: ${item.example}`;
+            definition.append(example);
+          }
+          list.append(definition);
+          definitionCount += 1;
+        }
+
+        if (list.childElementCount) {
+          section.append(list);
+          meanings.append(section);
+        }
+        if (definitionCount >= 6) break;
+      }
+
+      if (!definitionCount) {
+        status.textContent = `No definition found for “${word}”.`;
+        return;
+      }
+
+      status.remove();
+      card.append(meanings);
+      addAttribution(entry);
+    } catch (error) {
+      console.error("Dictionary lookup failed:", error);
+      status.textContent = `Could not look up “${word}”. Check your connection and try again.`;
+    }
+  }
+
+  showDefinition();
+}
+
 if (["flip a coin", "flip coin", "toss a coin", "toss coin"].includes(search_query)) {
   search_widget.innerHTML = `
     <div class="coin-widget">
