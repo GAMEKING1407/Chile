@@ -14,7 +14,6 @@ window.resolveChileQuery = function (rawInput) {
   const raw = rawInput.trim();
   if (!raw) return null;
 
-  // Check for !bang prefix (e.g., "!yt cats" or "!text")
   const spaceIdx = raw.indexOf(" ");
   const token = (spaceIdx === -1 ? raw : raw.slice(0, spaceIdx)).toLowerCase();
   const rest = spaceIdx === -1 ? "" : raw.slice(spaceIdx + 1).trim();
@@ -25,13 +24,11 @@ window.resolveChileQuery = function (rawInput) {
     return rest ? target + encodeURIComponent(rest) : new URL(target).origin;
   }
 
-  // Direct URL check
   if (/^(https?:\/\/|chile:\/\/|file:\/\/)/i.test(raw)) return raw;
   if (/^[\w-]+(\.[\w-]+)+/.test(raw) && !raw.includes(" ")) {
     return "https://" + raw;
   }
 
-  // Default Chile Search
   return `results.html?q=${encodeURIComponent(raw)}`;
 };
 
@@ -44,7 +41,6 @@ window.resolveChileQuery = function (rawInput) {
   const layoutGrid = document.getElementById("layoutGrid");
   const activeThemeLabel = document.getElementById("activeThemeLabel");
 
-  // Toggle popover open/closed if the settings button exists on this page
   if (settingsBtn && settingsPopover && settingsWrapper) {
     settingsBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -58,7 +54,6 @@ window.resolveChileQuery = function (rawInput) {
     });
   }
 
-  // --- Color Presets ---
   function applyPreset(preset) {
     if (!preset) return;
 
@@ -140,7 +135,6 @@ window.resolveChileQuery = function (rawInput) {
     }
   }
 
-  // --- Homepage Layout Presets ---
   function applyLayout(layoutId) {
     if (!layoutId) layoutId = "classic";
     document.body.setAttribute("data-layout", layoutId);
