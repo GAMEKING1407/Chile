@@ -23,5 +23,20 @@
     "name": "search",
     "path": "chile://search",
     "file_path": "results.html"
+  },
+  {
+    "name": "about",
+    "path": "chile://about",
+    "file_path": "about.html"
+  },
+  {
+    "name": "history",
+    "path": "chile://history",
+    "file_path": "history.html"
+  },
+  {
+    "name": "bookmarks",
+    "path": "chile://bookmarks",
+    "file_path": "bookmarks.html"
   }
 ]

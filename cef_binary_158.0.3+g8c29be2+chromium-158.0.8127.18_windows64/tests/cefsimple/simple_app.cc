@@ -83,7 +83,7 @@ namespace
     {
       if (is_shell_)
       {
-        return CefSize(1280, 84);
+        return CefSize(1280, 112);
       }
       return CefSize(1280, 756);
     }

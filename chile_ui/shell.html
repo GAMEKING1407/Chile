@@ -7,8 +7,8 @@
     <style>
       html,
       body {
-        height: 84px;
-        min-height: 84px;
+        height: 112px;
+        min-height: 112px;
         overflow: hidden;
         margin: 0;
         padding: 0;
@@ -19,7 +19,7 @@
       .chrome-shell {
         display: flex;
         flex-direction: column;
-        height: 84px;
+        height: 112px;
         border-bottom: 1px solid var(--border);
       }
 
@@ -176,6 +176,53 @@
         color: var(--text-main);
         font-size: 13.5px;
       }
+
+      .bookmark-btn.is-saved {
+        color: var(--accent);
+      }
+
+      .bookmarks-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 28px;
+        min-height: 28px;
+        padding: 0 12px;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+
+      .bookmarks-bar::-webkit-scrollbar {
+        display: none;
+      }
+
+      .bookmarks-bar-manage,
+      .bookmarks-bar-link {
+        flex: 0 0 auto;
+        max-width: 180px;
+        overflow: hidden;
+        border: 0;
+        background: transparent;
+        color: var(--text-muted);
+        font: inherit;
+        font-size: 11px;
+        text-overflow: ellipsis;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .bookmarks-bar-manage {
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      .bookmarks-bar-link:hover,
+      .bookmarks-bar-manage:hover {
+        color: var(--text-main);
+      }
     </style>
   </head>
   <body>
@@ -213,13 +260,18 @@
             autocomplete="off"
           />
         </form>
+        <button type="button" class="nav-btn bookmark-btn" id="bookmarkBtn" title="Bookmark this page" aria-label="Bookmark this page">
+          ☆
+        </button>
       </div>
+      <div class="bookmarks-bar" id="bookmarksBar" aria-label="Bookmarks"></div>
     </div>
 
     <script src="script/theme.js"></script>
     <script>
       let internalPages = [];
       let lastTabsState = null;
+      let savedBookmarks = [];
 
       fetch("json/internals.json")
         .then((response) => {
@@ -262,9 +314,54 @@
       const omniboxInput = document.getElementById("omniboxInput");
       const backBtn = document.getElementById("backBtn");
       const fwdBtn = document.getElementById("fwdBtn");
+      const bookmarkBtn = document.getElementById("bookmarkBtn");
+      const bookmarksBar = document.getElementById("bookmarksBar");
+
+      function renderBookmarksBar() {
+        bookmarksBar.replaceChildren();
+
+        const manageButton = document.createElement("button");
+        manageButton.type = "button";
+        manageButton.className = "bookmarks-bar-manage";
+        manageButton.textContent = "Bookmarks";
+        manageButton.title = "Manage bookmarks";
+        manageButton.addEventListener("click", () => {
+          sendCmd("chile://tab/nav?q=!bookmarks");
+        });
+        bookmarksBar.appendChild(manageButton);
+
+        savedBookmarks.forEach((bookmark) => {
+          const link = document.createElement("a");
+          link.className = "bookmarks-bar-link";
+          link.href = bookmark.url;
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.title = bookmark.url;
+          link.textContent = bookmark.title || bookmark.url;
+          bookmarksBar.appendChild(link);
+        });
+      }
+
+      function updateBookmarkButton() {
+        const url = lastTabsState && lastTabsState.activeUrl;
+        const canBookmark =
+          Boolean(url) && !/^javascript:/i.test(url);
+        const isSaved =
+          canBookmark && savedBookmarks.some((bookmark) => bookmark.url === url);
+        bookmarkBtn.disabled = !canBookmark;
+        bookmarkBtn.classList.toggle("is-saved", isSaved);
+        bookmarkBtn.textContent = isSaved ? "★" : "☆";
+        bookmarkBtn.title = isSaved ? "Remove bookmark" : "Bookmark this page";
+        bookmarkBtn.setAttribute("aria-label", bookmarkBtn.title);
+      }
+
+      window.updateChileBookmarks = function (entries) {
+        savedBookmarks = Array.isArray(entries) ? entries : [];
+        renderBookmarksBar();
+        updateBookmarkButton();
+      };
 
       function sendCmd(cmd) {
-        // Trigger OnBeforeBrowse in C++ - don't banish this file
         fetch(cmd).catch(() => {});
         const a = document.createElement("a");
         a.href = cmd;
@@ -280,6 +377,27 @@
       document
         .getElementById("homeBtn")
         .addEventListener("click", () => sendCmd("chile://tab/home"));
+      bookmarkBtn.addEventListener("click", () => {
+        if (
+          !lastTabsState ||
+          !lastTabsState.activeUrl ||
+          /^javascript:/i.test(lastTabsState.activeUrl)
+        ) {
+          return;
+        }
+        const url = lastTabsState.activeUrl;
+        const activeTab = lastTabsState.tabs.find(
+          (tab) => tab.id === lastTabsState.activeId,
+        );
+        if (savedBookmarks.some((bookmark) => bookmark.url === url)) {
+          sendCmd(`chile://bookmark/remove?url=${encodeURIComponent(url)}`);
+        } else {
+          const title = activeTab ? activeTab.title || url : url;
+          sendCmd(
+            `chile://bookmark/add?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`,
+          );
+        }
+      });
 
       document.getElementById("omniboxForm").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -288,7 +406,6 @@
         omniboxInput.blur();
         sendCmd(`chile://tab/nav?q=${encodeURIComponent(raw)}`);
       });
-
       // Called by C++ whenever tabs open, close, switch, or update title/URL
       window.updateChileTabs = function (state) {
         lastTabsState = state;
@@ -328,6 +445,7 @@
 
         backBtn.disabled = !state.canGoBack;
         fwdBtn.disabled = !state.canGoForward;
+        updateBookmarkButton();
       };
     </script>
   </body>

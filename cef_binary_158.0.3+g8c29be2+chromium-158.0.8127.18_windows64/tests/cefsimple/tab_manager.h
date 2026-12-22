@@ -172,6 +172,13 @@ namespace chile_tabs
             return shell_view_->GetBrowser()->IsSame(browser);
         }
 
+        CefRefPtr<CefFrame> GetShellFrame() const
+        {
+            if (!shell_view_ || !shell_view_->GetBrowser())
+                return nullptr;
+            return shell_view_->GetBrowser()->GetMainFrame();
+        }
+
         void UpdateTitle(CefRefPtr<CefBrowser> browser, const std::string &title)
         {
             for (auto &t : tabs_)

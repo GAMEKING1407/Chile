@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bookmarks - Chile</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="internal-page">
+    <main class="internal-card">
+      <a class="internal-brand" href="chile://home">CHILE</a>
+      <header class="internal-heading">
+        <div>
+          <p class="internal-eyebrow">SAVED PAGES</p>
+          <h1>Bookmarks</h1>
+        </div>
+      </header>
+      <p class="internal-lead">Save pages to get back to them quickly.</p>
+      <form class="bookmark-form" id="bookmarkForm">
+        <input id="bookmarkUrl" type="url" placeholder="https://example.com" required />
+        <input id="bookmarkTitle" type="text" placeholder="Name (optional)" />
+        <button class="internal-button" type="submit">Add bookmark</button>
+      </form>
+      <div class="internal-list" id="bookmarksList" aria-live="polite"></div>
+      <p class="internal-empty" id="bookmarksEmpty" hidden>No bookmarks saved yet.</p>
+      <nav class="internal-links" aria-label="Chile pages">
+        <a href="chile://history">History</a>
+        <a href="chile://about">About Chile</a>
+      </nav>
+    </main>
+    <script src="script/theme.js"></script>
+    <script src="script/bookmarks.js"></script>
+  </body>
+</html>

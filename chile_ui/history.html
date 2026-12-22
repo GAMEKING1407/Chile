@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>History - Chile</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="internal-page">
+    <main class="internal-card">
+      <a class="internal-brand" href="chile://home">CHILE</a>
+      <header class="internal-heading">
+        <div>
+          <p class="internal-eyebrow">YOUR BROWSING</p>
+          <h1>History</h1>
+        </div>
+        <button class="internal-button" id="clearHistory" type="button">Clear history</button>
+      </header>
+      <p class="internal-lead">Pages you've visited in Chile appear here.</p>
+      <div class="internal-list" id="historyList" aria-live="polite"></div>
+      <p class="internal-empty" id="historyEmpty" hidden>No browsing history yet.</p>
+      <nav class="internal-links" aria-label="Chile pages">
+        <a href="chile://bookmarks">Bookmarks</a>
+        <a href="chile://about">About Chile</a>
+      </nav>
+    </main>
+    <script src="script/theme.js"></script>
+    <script src="script/history.js"></script>
+  </body>
+</html>

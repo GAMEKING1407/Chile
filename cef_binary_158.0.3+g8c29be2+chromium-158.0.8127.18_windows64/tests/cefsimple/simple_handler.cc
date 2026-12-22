@@ -6,6 +6,8 @@
 #include "tests/cefsimple/simple_handler.h"
 #include <algorithm>
 #include <cctype>
+#include <chrono>
+#include <filesystem>
 #include <iomanip>
 
 #include <windows.h>
@@ -104,6 +106,290 @@ namespace
       pages.push_back(std::move(entry));
     }
     return pages;
+  }
+
+  struct SavedPage
+  {
+    std::string url;
+    std::string title;
+    double timestamp = 0;
+  };
+
+  bool IsExternalPage(const std::string &url)
+  {
+    std::string lower = url;
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+                   [](unsigned char character)
+                   { return static_cast<char>(std::tolower(character)); });
+    return lower.rfind("http://", 0) == 0 ||
+           lower.rfind("https://", 0) == 0;
+  }
+
+  bool IsBookmarkableUrl(const std::string &url)
+  {
+    if (url.empty())
+      return false;
+
+    std::string lower = url;
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+                   [](unsigned char character)
+                   { return static_cast<char>(std::tolower(character)); });
+    return lower.rfind("javascript:", 0) != 0;
+  }
+
+  std::wstring ChileDataFile(const std::wstring &file_name)
+  {
+    wchar_t local_app_data[MAX_PATH] = {};
+    const DWORD length = GetEnvironmentVariableW(
+        L"LOCALAPPDATA", local_app_data, MAX_PATH);
+    if (length == 0 || length >= MAX_PATH)
+    {
+      MessageBoxW(nullptr, L"Chile could not resolve LOCALAPPDATA.",
+                  L"Chile", MB_OK | MB_ICONERROR);
+      return {};
+    }
+
+    std::wstring directory(local_app_data, length);
+    directory += L"\\Chile";
+    if (!CreateDirectoryW(directory.c_str(), nullptr) &&
+        GetLastError() != ERROR_ALREADY_EXISTS)
+    {
+      MessageBoxW(nullptr, L"Chile could not create its app-data directory.",
+                  L"Chile", MB_OK | MB_ICONERROR);
+      return {};
+    }
+    return directory + L"\\" + file_name;
+  }
+
+  bool IsChileUiFrame(CefRefPtr<CefFrame> frame)
+  {
+    if (!frame)
+      return false;
+
+    std::string prefix = "file:///" + kChileUiDirectory;
+    std::string url = frame->GetURL().ToString();
+    std::replace(prefix.begin(), prefix.end(), '\\', '/');
+    std::transform(prefix.begin(), prefix.end(), prefix.begin(),
+                   [](unsigned char character)
+                   { return static_cast<char>(std::tolower(character)); });
+    std::transform(url.begin(), url.end(), url.begin(),
+                   [](unsigned char character)
+                   { return static_cast<char>(std::tolower(character)); });
+    return url.rfind(prefix, 0) == 0;
+  }
+
+  std::vector<SavedPage> LoadSavedPages(const std::wstring &file_name)
+  {
+    const std::wstring path = ChileDataFile(file_name);
+    if (path.empty())
+      return {};
+
+    const DWORD attributes = GetFileAttributesW(path.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES)
+    {
+      const DWORD error = GetLastError();
+      if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND)
+        return {};
+      MessageBoxW(nullptr, L"Chile could not access saved browser data.",
+                  L"Chile", MB_OK | MB_ICONERROR);
+      return {};
+    }
+
+    std::ifstream file(std::filesystem::path(path), std::ios::binary);
+    if (!file)
+    {
+      MessageBoxW(nullptr, L"Chile could not read saved browser data.",
+                  L"Chile", MB_OK | MB_ICONERROR);
+      return {};
+    }
+
+    const std::string json((std::istreambuf_iterator<char>(file)),
+                           std::istreambuf_iterator<char>());
+    CefRefPtr<CefValue> value = CefParseJSON(json, JSON_PARSER_RFC);
+    if (!value || value->GetType() != VTYPE_LIST)
+    {
+      MessageBoxW(nullptr, L"Chile found invalid saved browser data.",
+                  L"Chile", MB_OK | MB_ICONERROR);
+      return {};
+    }
+
+    std::vector<SavedPage> entries;
+    CefRefPtr<CefListValue> list = value->GetList();
+    for (size_t index = 0; index < list->GetSize(); ++index)
+    {
+      CefRefPtr<CefDictionaryValue> item = list->GetDictionary(index);
+      if (!item || item->GetType("url") != VTYPE_STRING)
+        continue;
+
+      SavedPage entry;
+      entry.url = item->GetString("url").ToString();
+      if (item->GetType("title") == VTYPE_STRING)
+        entry.title = item->GetString("title").ToString();
+      if (item->GetType("timestamp") == VTYPE_DOUBLE)
+        entry.timestamp = item->GetDouble("timestamp");
+      if (!entry.url.empty())
+        entries.push_back(std::move(entry));
+    }
+    return entries;
+  }
+
+  std::string SerializeSavedPages(const std::vector<SavedPage> &entries)
+  {
+    CefRefPtr<CefListValue> list = CefListValue::Create();
+    list->SetSize(entries.size());
+    for (size_t index = 0; index < entries.size(); ++index)
+    {
+      CefRefPtr<CefDictionaryValue> item = CefDictionaryValue::Create();
+      item->SetString("url", entries[index].url);
+      item->SetString("title", entries[index].title);
+      item->SetDouble("timestamp", entries[index].timestamp);
+      list->SetDictionary(index, item);
+    }
+
+    CefRefPtr<CefValue> value = CefValue::Create();
+    value->SetList(list);
+    return CefWriteJSON(value, JSON_WRITER_DEFAULT).ToString();
+  }
+
+  bool SaveSavedPages(const std::wstring &file_name,
+                      const std::vector<SavedPage> &entries)
+  {
+    const std::wstring path = ChileDataFile(file_name);
+    if (path.empty())
+      return false;
+
+    const std::wstring temporary_path = path + L".tmp";
+    const std::string json = SerializeSavedPages(entries);
+    std::ofstream file(std::filesystem::path(temporary_path),
+                       std::ios::binary | std::ios::trunc);
+    if (!file)
+    {
+      MessageBoxW(nullptr, L"Chile could not save browser data.",
+                  L"Chile", MB_OK | MB_ICONERROR);
+      return false;
+    }
+
+    file.write(json.data(), static_cast<std::streamsize>(json.size()));
+    file.close();
+    if (!file ||
+        !MoveFileExW(temporary_path.c_str(), path.c_str(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+    {
+      DeleteFileW(temporary_path.c_str());
+      MessageBoxW(nullptr, L"Chile could not save browser data.",
+                  L"Chile", MB_OK | MB_ICONERROR);
+      return false;
+    }
+    return true;
+  }
+
+  void RecordHistory(const std::string &url)
+  {
+    if (!IsExternalPage(url))
+      return;
+
+    std::vector<SavedPage> entries = LoadSavedPages(L"history.json");
+    const double timestamp = static_cast<double>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch())
+            .count());
+    entries.push_back({url, url, timestamp});
+    if (entries.size() > 1000)
+      entries.erase(entries.begin(), entries.begin() + (entries.size() - 1000));
+    SaveSavedPages(L"history.json", entries);
+  }
+
+  void UpdateHistoryTitle(const std::string &url, const std::string &title)
+  {
+    if (!IsExternalPage(url) || title.empty())
+      return;
+
+    std::vector<SavedPage> entries = LoadSavedPages(L"history.json");
+    for (auto item = entries.rbegin(); item != entries.rend(); ++item)
+    {
+      if (item->url == url)
+      {
+        item->title = title;
+        SaveSavedPages(L"history.json", entries);
+        return;
+      }
+    }
+  }
+
+  bool AddBookmark(const std::string &url, const std::string &title)
+  {
+    if (!IsBookmarkableUrl(url))
+      return false;
+
+    std::vector<SavedPage> entries = LoadSavedPages(L"bookmarks.json");
+    for (SavedPage &item : entries)
+    {
+      if (item.url == url)
+      {
+        item.title = title.empty() ? url : title;
+        return SaveSavedPages(L"bookmarks.json", entries);
+      }
+    }
+    entries.push_back({url, title.empty() ? url : title, 0});
+    return SaveSavedPages(L"bookmarks.json", entries);
+  }
+
+  bool RemoveBookmark(const std::string &url)
+  {
+    std::vector<SavedPage> entries = LoadSavedPages(L"bookmarks.json");
+    const size_t original_size = entries.size();
+    entries.erase(std::remove_if(entries.begin(), entries.end(),
+                                 [&url](const SavedPage &item)
+                                 { return item.url == url; }),
+                  entries.end());
+    if (entries.size() == original_size)
+      return false;
+    return SaveSavedPages(L"bookmarks.json", entries);
+  }
+
+  std::string GetCommandParameter(const std::string &url,
+                                 const std::string &name)
+  {
+    const size_t query_pos = url.find('?');
+    if (query_pos == std::string::npos)
+      return {};
+
+    size_t position = query_pos + 1;
+    while (position < url.size())
+    {
+      const size_t end = url.find_first_of("&#", position);
+      const std::string pair = url.substr(
+          position, end == std::string::npos ? std::string::npos
+                                             : end - position);
+      const size_t equals = pair.find('=');
+      const std::string key = pair.substr(0, equals);
+      if (key == name && equals != std::string::npos)
+      {
+        return CefURIDecode(
+                   pair.substr(equals + 1), true,
+                   static_cast<cef_uri_unescape_rule_t>(
+                       UU_PATH_SEPARATORS |
+                       UU_URL_SPECIAL_CHARS_EXCEPT_PATH_SEPARATORS))
+            .ToString();
+      }
+      if (end == std::string::npos || url[end] == '#')
+        break;
+      position = end + 1;
+    }
+    return {};
+  }
+
+  void ExecuteSavedPages(CefRefPtr<CefFrame> frame,
+                         const std::string &function,
+                         const std::wstring &file_name)
+  {
+    if (!frame || !frame->IsValid())
+      return;
+    const std::string js = "window." + function + " && window." + function +
+                           "(" + SerializeSavedPages(
+                                     LoadSavedPages(file_name)) +
+                           ");";
+    frame->ExecuteJavaScript(js, frame->GetURL(), 0);
   }
 
   double GetChileMemoryMB()
@@ -251,6 +537,13 @@ bool SimpleHandler::OnPreKeyEvent(CefRefPtr<CefBrowser> browser,
     return true;
   }
 
+  if (ctrl && event.windows_key_code == 'H')
+  {
+    if (active)
+      active->GetMainFrame()->LoadURL("chile://history");
+    return true;
+  }
+
   if (ctrl && event.windows_key_code == VK_TAB)
   {
     chile_tabs::TabManager::Get().NextTab();
@@ -330,6 +623,9 @@ void SimpleHandler::OnTitleChange(CefRefPtr<CefBrowser> browser,
   if (!chile_tabs::TabManager::Get().IsShellBrowser(browser))
   {
     chile_tabs::TabManager::Get().UpdateTitle(browser, title.ToString());
+    CefRefPtr<CefFrame> main_frame = browser->GetMainFrame();
+    if (main_frame)
+      UpdateHistoryTitle(main_frame->GetURL().ToString(), title.ToString());
   }
 }
 
@@ -446,7 +742,23 @@ void SimpleHandler::OnLoadEnd(
 
   if (chile_tabs::TabManager::Get().IsShellBrowser(browser))
   {
+    ExecuteSavedPages(frame, "updateChileBookmarks", L"bookmarks.json");
     chile_tabs::TabManager::Get().BroadcastState();
+    return;
+  }
+
+  if (IsExternalPage(url))
+    RecordHistory(url);
+
+  if (url.find("history.html") != std::string::npos)
+  {
+    ExecuteSavedPages(frame, "setChileHistory", L"history.json");
+    return;
+  }
+
+  if (url.find("bookmarks.html") != std::string::npos)
+  {
+    ExecuteSavedPages(frame, "setChileBookmarks", L"bookmarks.json");
     return;
   }
 
@@ -559,6 +871,56 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
   CEF_REQUIRE_UI_THREAD();
 
   std::string url = request->GetURL().ToString();
+
+  if (url.rfind("chile://history/clear", 0) == 0)
+  {
+    if (!IsChileUiFrame(frame))
+      return true;
+    SaveSavedPages(L"history.json", {});
+    ExecuteSavedPages(frame, "setChileHistory", L"history.json");
+    return true;
+  }
+
+  if (url.rfind("chile://bookmark/add?", 0) == 0)
+  {
+    if (!IsChileUiFrame(frame))
+      return true;
+    const std::string bookmark_url = GetCommandParameter(url, "url");
+    const std::string title = GetCommandParameter(url, "title");
+    if (!AddBookmark(bookmark_url, title))
+    {
+      MessageBoxW(nullptr, L"This URL cannot be bookmarked.",
+                  L"Chile", MB_OK | MB_ICONWARNING);
+    }
+    const std::string callback =
+        chile_tabs::TabManager::Get().IsShellBrowser(browser)
+            ? "updateChileBookmarks"
+            : "setChileBookmarks";
+    ExecuteSavedPages(frame, callback, L"bookmarks.json");
+    ExecuteSavedPages(chile_tabs::TabManager::Get().GetShellFrame(),
+                      "updateChileBookmarks", L"bookmarks.json");
+    return true;
+  }
+
+  if (url.rfind("chile://bookmark/remove?", 0) == 0)
+  {
+    if (!IsChileUiFrame(frame))
+      return true;
+    const std::string bookmark_url = GetCommandParameter(url, "url");
+    if (!RemoveBookmark(bookmark_url))
+    {
+      MessageBoxW(nullptr, L"Chile could not remove that bookmark.",
+                  L"Chile", MB_OK | MB_ICONERROR);
+    }
+    const std::string callback =
+        chile_tabs::TabManager::Get().IsShellBrowser(browser)
+            ? "updateChileBookmarks"
+            : "setChileBookmarks";
+    ExecuteSavedPages(frame, callback, L"bookmarks.json");
+    ExecuteSavedPages(chile_tabs::TabManager::Get().GetShellFrame(),
+                      "updateChileBookmarks", L"bookmarks.json");
+    return true;
+  }
 
   if (url.rfind("chile://tab/", 0) == 0)
   {
