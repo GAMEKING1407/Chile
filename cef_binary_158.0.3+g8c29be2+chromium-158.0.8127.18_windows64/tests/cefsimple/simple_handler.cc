@@ -672,6 +672,12 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
     return true;
   }
 
+  if (url.rfind("chile://settings", 0) == 0)
+  {
+    frame->LoadURL(base_dir + "settings.html");
+    return true;
+  }
+
   if (url.rfind("chile://changelog", 0) == 0 ||
       url.rfind("chile://version", 0) == 0)
   {
