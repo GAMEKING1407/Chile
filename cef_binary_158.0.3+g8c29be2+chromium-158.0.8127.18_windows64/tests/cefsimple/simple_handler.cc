@@ -5,6 +5,7 @@
 #include "tests/cefsimple/ad_blocker.h"
 #include "tests/cefsimple/simple_handler.h"
 #include <algorithm>
+#include <charconv>
 #include <cctype>
 #include <chrono>
 #include <filesystem>
@@ -509,6 +510,11 @@ SimpleHandler *SimpleHandler::GetInstance()
   return g_instance;
 }
 
+void SimpleHandler::OnGotFocus(CefRefPtr<CefBrowser> browser)
+{
+  chile_tabs::TabManager::Get().SetActiveTabForBrowser(browser);
+}
+
 bool SimpleHandler::OnPreKeyEvent(CefRefPtr<CefBrowser> browser,
                                   const CefKeyEvent &event,
                                   CefEventHandle os_event,
@@ -927,10 +933,74 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
   {
     auto &tm = chile_tabs::TabManager::Get();
     auto active = tm.GetActiveBrowser();
+    auto parse_tab_ids = [](const std::string &raw_ids)
+    {
+      std::vector<int> ids;
+      std::stringstream ids_stream(raw_ids);
+      std::string raw_id;
+      while (std::getline(ids_stream, raw_id, ','))
+      {
+        int id = 0;
+        const char *begin = raw_id.data();
+        const char *end = begin + raw_id.size();
+        const auto result = std::from_chars(begin, end, id);
+        if (result.ec != std::errc() || result.ptr != end)
+        {
+          ids.clear();
+          break;
+        }
+        ids.push_back(id);
+      }
+      return ids;
+    };
 
     if (url == "chile://tab/new")
     {
       tm.CreateTab("chile://home");
+    }
+    else if (url.rfind("chile://tab/reorder?ids=", 0) == 0)
+    {
+      const size_t ids_pos = url.find("ids=");
+      std::vector<int> ordered_ids =
+          parse_tab_ids(url.substr(ids_pos + 4));
+      if (!ordered_ids.empty())
+        tm.ReorderTabs(ordered_ids);
+    }
+    else if (url.rfind("chile://tab/split?", 0) == 0)
+    {
+      std::vector<int> split_ids;
+      const size_t ids_pos = url.find("ids=");
+      const size_t ids_end = url.find('&', ids_pos);
+      if (ids_pos != std::string::npos)
+      {
+        std::string raw_ids = url.substr(
+            ids_pos + 4,
+            ids_end == std::string::npos ? std::string::npos : ids_end - ids_pos - 4);
+        split_ids = parse_tab_ids(raw_ids);
+      }
+
+      int split_active_id = split_ids.empty() ? -1 : split_ids.front();
+      const size_t active_pos = url.find("active=");
+      if (active_pos != std::string::npos)
+      {
+        const std::string raw_active_id = url.substr(active_pos + 7);
+        const char *begin = raw_active_id.data();
+        const char *end = begin + raw_active_id.size();
+        const auto result = std::from_chars(begin, end, split_active_id);
+        if (result.ec != std::errc() || result.ptr != end)
+        {
+          split_ids.clear();
+        }
+      }
+      tm.SetSplitTabs(split_ids, split_active_id);
+    }
+    else if (url == "chile://tab/exit-split")
+    {
+      tm.ExitSplit();
+    }
+    else if (url == "chile://tab/activate-split")
+    {
+      tm.ActivateSplit();
     }
     else if (url.rfind("chile://tab/switch?id=", 0) == 0)
     {

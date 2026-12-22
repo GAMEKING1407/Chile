@@ -8,6 +8,7 @@
 #include <list>
 
 #include "include/cef_client.h"
+#include "include/cef_focus_handler.h"
 #include "include/cef_keyboard_handler.h"
 #include "include/cef_permission_handler.h"
 #include "include/cef_request_handler.h"
@@ -15,6 +16,7 @@
 
 class SimpleHandler : public CefClient,
                       public CefDisplayHandler,
+                      public CefFocusHandler,
                       public CefKeyboardHandler,
                       public CefLifeSpanHandler,
                       public CefLoadHandler,
@@ -30,6 +32,7 @@ public:
 
   // CefClient methods:
   CefRefPtr<CefDisplayHandler> GetDisplayHandler() override { return this; }
+  CefRefPtr<CefFocusHandler> GetFocusHandler() override { return this; }
   CefRefPtr<CefKeyboardHandler> GetKeyboardHandler() override { return this; }
   CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override { return this; }
   CefRefPtr<CefLoadHandler> GetLoadHandler() override { return this; }
@@ -45,6 +48,9 @@ public:
   void OnAddressChange(CefRefPtr<CefBrowser> browser,
                        CefRefPtr<CefFrame> frame,
                        const CefString &url) override;
+
+  // CefFocusHandler methods:
+  void OnGotFocus(CefRefPtr<CefBrowser> browser) override;
 
   // CefKeyboardHandler methods:
   bool OnPreKeyEvent(CefRefPtr<CefBrowser> browser,

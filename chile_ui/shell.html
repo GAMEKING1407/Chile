@@ -70,6 +70,24 @@
         font-weight: 600;
       }
 
+      .tab-item.split-pane {
+        box-shadow: inset 0 -2px var(--accent);
+      }
+
+      .tab-item.drop-before {
+        box-shadow: inset 3px 0 var(--accent);
+      }
+
+      .tab-item.drop-after {
+        box-shadow: inset -3px 0 var(--accent);
+      }
+
+      .tab-item.drop-split {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+        background: var(--surface-hover);
+      }
+
       .tab-title {
         flex: 1;
         overflow: hidden;
@@ -116,6 +134,24 @@
       .new-tab-btn:hover {
         background: var(--surface);
         border-color: var(--border);
+      }
+
+      .exit-split-btn {
+        flex: 0 0 auto;
+        height: 26px;
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--text-main);
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      .exit-split-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
       }
 
       /* Navigation & Omnibox Bar (46px) */
@@ -230,6 +266,15 @@
       <div class="tab-strip" id="tabStrip">
         <button
           type="button"
+          class="exit-split-btn"
+          id="exitSplitBtn"
+          title="Exit split view"
+          hidden
+        >
+          Exit split
+        </button>
+        <button
+          type="button"
           class="new-tab-btn"
           id="newTabBtn"
           title="New Tab (Ctrl+T)"
@@ -311,6 +356,7 @@
 
       const tabStrip = document.getElementById("tabStrip");
       const newTabBtn = document.getElementById("newTabBtn");
+      const exitSplitBtn = document.getElementById("exitSplitBtn");
       const omniboxInput = document.getElementById("omniboxInput");
       const backBtn = document.getElementById("backBtn");
       const fwdBtn = document.getElementById("fwdBtn");
@@ -369,6 +415,9 @@
       }
 
       newTabBtn.addEventListener("click", () => sendCmd("chile://tab/new"));
+      exitSplitBtn.addEventListener("click", () =>
+        sendCmd("chile://tab/exit-split"),
+      );
       backBtn.addEventListener("click", () => sendCmd("chile://tab/back"));
       fwdBtn.addEventListener("click", () => sendCmd("chile://tab/forward"));
       document
@@ -406,19 +455,160 @@
         omniboxInput.blur();
         sendCmd(`chile://tab/nav?q=${encodeURIComponent(raw)}`);
       });
-      // Called by C++ whenever tabs open, close, switch, or update title/URL
+
       window.updateChileTabs = function (state) {
         lastTabsState = state;
+        const splitIds = Array.isArray(state.splitIds) ? state.splitIds : [];
+        exitSplitBtn.hidden = splitIds.length < 2;
         document.querySelectorAll(".tab-item").forEach((el) => el.remove());
 
+        const visualTabs = [];
+        let splitGroupAdded = false;
         state.tabs.forEach((tab) => {
+          if (splitIds.includes(tab.id)) {
+            if (!splitGroupAdded) {
+              const titles = state.tabs
+                .filter((entry) => splitIds.includes(entry.id))
+                .map((entry) => entry.title || "New Tab");
+              visualTabs.push({
+                id: splitIds[0],
+                ids: splitIds.slice(),
+                isSplitGroup: true,
+                key: "split",
+                title: `Split view (${splitIds.length})`,
+                description: titles.join(" + "),
+              });
+              splitGroupAdded = true;
+            }
+            return;
+          }
+          visualTabs.push({
+            id: tab.id,
+            ids: [tab.id],
+            isSplitGroup: false,
+            key: `tab:${tab.id}`,
+            title: tab.title || "New Tab",
+          });
+        });
+
+        visualTabs.forEach((entry) => {
           const item = document.createElement("div");
           item.className =
-            "tab-item" + (tab.id === state.activeId ? " active" : "");
+            "tab-item" +
+            ((entry.isSplitGroup && state.activeSplit) ||
+            (!entry.isSplitGroup &&
+              !state.activeSplit &&
+              entry.id === state.activeId)
+              ? " active"
+              : "") +
+            (entry.isSplitGroup ? " split-pane" : "");
+          item.draggable = true;
+          item.dataset.tabId = entry.isSplitGroup
+            ? `split:${entry.ids.join(",")}`
+            : String(entry.id);
+          item.title =
+            `${entry.isSplitGroup ? entry.description : entry.title} — drag to reorder, or drop in the center of another tab to split`;
+
+          item.addEventListener("dragstart", (event) => {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData(
+              "text/plain",
+              entry.isSplitGroup
+                ? `split:${entry.ids.join(",")}`
+                : String(entry.id),
+            );
+            requestAnimationFrame(() => item.classList.add("dragging"));
+          });
+          item.addEventListener("dragend", () => {
+            document.querySelectorAll(".tab-item").forEach((entry) => {
+              entry.classList.remove(
+                "dragging",
+                "drop-before",
+                "drop-after",
+                "drop-split",
+              );
+            });
+          });
+          item.addEventListener("dragover", (event) => {
+            event.preventDefault();
+            const draggedKey = event.dataTransfer.getData("text/plain");
+            const draggedIds = draggedKey.startsWith("split:")
+              ? draggedKey.slice(6).split(",").map(Number)
+              : [Number(draggedKey)];
+            if (
+              !draggedIds.length ||
+              (entry.isSplitGroup &&
+                draggedIds.length === entry.ids.length &&
+                draggedIds.every((id) => entry.ids.includes(id))) ||
+              (!entry.isSplitGroup && draggedIds.includes(entry.id))
+            ) {
+              return;
+            }
+            const bounds = item.getBoundingClientRect();
+            const position = (event.clientX - bounds.left) / bounds.width;
+            item.classList.toggle("drop-before", position < 0.25);
+            item.classList.toggle("drop-after", position > 0.75);
+            item.classList.toggle(
+              "drop-split",
+              position >= 0.25 && position <= 0.75,
+            );
+          });
+          item.addEventListener("dragleave", () => {
+            item.classList.remove("drop-before", "drop-after", "drop-split");
+          });
+          item.addEventListener("drop", (event) => {
+            event.preventDefault();
+            const draggedKey = event.dataTransfer.getData("text/plain");
+            const draggedIds = draggedKey.startsWith("split:")
+              ? draggedKey.slice(6).split(",").map(Number)
+              : [Number(draggedKey)];
+            if (!draggedIds.length || draggedIds.some((id) => !id)) return;
+            const bounds = item.getBoundingClientRect();
+            const position = (event.clientX - bounds.left) / bounds.width;
+
+            if (position >= 0.25 && position <= 0.75) {
+              const targetIds = entry.isSplitGroup ? entry.ids : [entry.id];
+              const nextSplit = entry.isSplitGroup || draggedKey.startsWith("split:")
+                ? (entry.isSplitGroup ? entry.ids : draggedIds).slice()
+                : [];
+              [...targetIds, ...draggedIds].forEach((id) => {
+                if (!nextSplit.includes(id)) nextSplit.push(id);
+              });
+              if (nextSplit.length >= 2 && nextSplit.length <= 4) {
+                const nextActiveId = entry.isSplitGroup
+                  ? entry.ids.includes(state.activeId) && state.activeSplit
+                    ? state.activeId
+                    : entry.ids[0]
+                  : entry.id;
+                sendCmd(
+                  `chile://tab/split?ids=${nextSplit.join(",")}&active=${nextActiveId}`,
+                );
+              }
+              return;
+            }
+
+            const draggedVisualKey = draggedKey.startsWith("split:")
+              ? "split"
+              : `tab:${draggedIds[0]}`;
+            const from = visualTabs.findIndex(
+              (tabEntry) => tabEntry.key === draggedVisualKey,
+            );
+            const to = visualTabs.findIndex(
+              (tabEntry) => tabEntry.key === entry.key,
+            );
+            if (from < 0 || to < 0) return;
+            const reordered = visualTabs.slice();
+            const [moved] = reordered.splice(from, 1);
+            const targetIndex = from < to ? to - 1 : to;
+            const insertAt = targetIndex + (position > 0.75 ? 1 : 0);
+            reordered.splice(Math.min(insertAt, reordered.length), 0, moved);
+            const order = reordered.flatMap((tabEntry) => tabEntry.ids);
+            sendCmd(`chile://tab/reorder?ids=${order.join(",")}`);
+          });
 
           const title = document.createElement("span");
           title.className = "tab-title";
-          title.textContent = tab.title || "New Tab";
+          title.textContent = entry.title;
           item.appendChild(title);
           const closeBtn = document.createElement("button");
           closeBtn.type = "button";
@@ -426,13 +616,19 @@
           closeBtn.textContent = "×";
           closeBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            sendCmd(`chile://tab/close?id=${tab.id}`);
+            if (entry.isSplitGroup) {
+              sendCmd("chile://tab/exit-split");
+            } else {
+              sendCmd(`chile://tab/close?id=${entry.id}`);
+            }
           });
           item.appendChild(closeBtn);
 
           item.addEventListener("click", () => {
-            if (tab.id !== state.activeId) {
-              sendCmd(`chile://tab/switch?id=${tab.id}`);
+            if (entry.isSplitGroup) {
+              if (!state.activeSplit) sendCmd("chile://tab/activate-split");
+            } else if (entry.id !== state.activeId || state.activeSplit) {
+              sendCmd(`chile://tab/switch?id=${entry.id}`);
             }
           });
 
