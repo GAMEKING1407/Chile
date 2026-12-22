@@ -197,6 +197,10 @@ namespace chile_tabs
                     {
                         t.url = "chile://home";
                     }
+                    else if (url.find("chile_ui/welcome.html") != std::string::npos)
+                    {
+                        t.url = "chile://welcome";
+                    }
                     else if (url.find("chile_ui/results.html") != std::string::npos)
                     {
                         size_t q_pos = url.find('?');

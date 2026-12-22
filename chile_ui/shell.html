@@ -226,6 +226,7 @@
           return "chile://search" + (qIdx !== -1 ? rawUrl.slice(qIdx) : "");
         }
         if (rawUrl.includes("chile_ui/settings.html")) return "chile://settings";
+        if (rawUrl.includes("chile_ui/welcome.html")) return "chile://welcome";
         if (rawUrl.includes("chile_ui/about.html")) {
           const qIdx = rawUrl.indexOf("?");
           return "chile://about";

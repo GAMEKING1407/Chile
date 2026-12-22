@@ -22,6 +22,52 @@
 namespace
 {
 
+  bool IsFirstLaunch()
+  {
+    wchar_t local_app_data[MAX_PATH];
+    DWORD local_app_data_length = GetEnvironmentVariableW(
+        L"LOCALAPPDATA", local_app_data, MAX_PATH);
+    if (local_app_data_length == 0 || local_app_data_length >= MAX_PATH)
+    {
+      MessageBoxW(nullptr,
+                  L"Chile could not determine the local app data folder. The welcome page may appear again.",
+                  L"Chile", MB_OK | MB_ICONWARNING);
+      return true;
+    }
+
+    std::wstring data_dir(local_app_data, local_app_data_length);
+    data_dir += L"\\Chile";
+    if (!CreateDirectoryW(data_dir.c_str(), nullptr) &&
+        GetLastError() != ERROR_ALREADY_EXISTS)
+    {
+      MessageBoxW(nullptr,
+                  L"Chile could not save its first-run state. The welcome page may appear again.",
+                  L"Chile", MB_OK | MB_ICONWARNING);
+      return true;
+    }
+
+    std::wstring marker_path = data_dir + L"\\welcome-seen";
+    HANDLE marker = CreateFileW(marker_path.c_str(), GENERIC_WRITE,
+                                FILE_SHARE_READ, nullptr, CREATE_NEW,
+                                FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (marker != INVALID_HANDLE_VALUE)
+    {
+      CloseHandle(marker);
+      return true;
+    }
+
+    DWORD error = GetLastError();
+    if (error == ERROR_FILE_EXISTS || error == ERROR_ALREADY_EXISTS)
+    {
+      return false;
+    }
+
+    MessageBoxW(nullptr,
+                L"Chile could not save its first-run state. The welcome page may appear again.",
+                L"Chile", MB_OK | MB_ICONWARNING);
+    return true;
+  }
+
   class SimpleBrowserViewDelegate : public CefBrowserViewDelegate
   {
   public:
@@ -197,7 +243,7 @@ void SimpleApp::OnContextInitialized()
   std::string url = command_line->GetSwitchValue("url");
   if (url.empty())
   {
-    url = "chile://home";
+    url = IsFirstLaunch() ? "chile://welcome" : "chile://home";
   }
 
   CefRefPtr<CefBrowserView> shell_view = CefBrowserView::CreateBrowserView(
