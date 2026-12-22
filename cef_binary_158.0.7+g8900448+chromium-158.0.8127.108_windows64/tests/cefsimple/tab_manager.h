@@ -193,36 +193,7 @@ namespace chile_tabs
                 if (t.view && t.view->GetBrowser() &&
                     t.view->GetBrowser()->IsSame(browser))
                 {
-                    if (url.find("chile_ui/search.html") != std::string::npos)
-                    {
-                        t.url = "chile://home";
-                    }
-                    else if (url.find("chile_ui/results.html") != std::string::npos)
-                    {
-                        size_t q_pos = url.find('?');
-                        t.url = "chile://search" +
-                                (q_pos != std::string::npos ? url.substr(q_pos) : "");
-                    }
-                    else if (url.find("chile_ui/settings.html") != std::string::npos)
-                    {
-                        t.url = "chile://settings";
-                    }
-                    else if (url.find("chile_ui/text.html") != std::string::npos)
-                    {
-                        t.url = "chile://text";
-                    }
-                    else if (url.find("chile_ui/system.html") != std::string::npos)
-                    {
-                        t.url = "chile://system";
-                    }
-                    else if (url.find("chile_ui/changelog.html") != std::string::npos)
-                    {
-                        t.url = "chile://changelog";
-                    }
-                    else
-                    {
-                        t.url = url;
-                    }
+                    t.url = url;
                     BroadcastState();
                     return;
                 }

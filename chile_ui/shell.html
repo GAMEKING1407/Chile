@@ -218,23 +218,42 @@
 
     <script src="script/theme.js"></script>
     <script>
+      let internalPages = [];
+      let lastTabsState = null;
+
+      fetch("json/internals.json")
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Failed to load json/internals.json (${response.status})`);
+          }
+          return response.json();
+        })
+        .then((pages) => {
+          if (!Array.isArray(pages)) {
+            throw new Error("json/internals.json must contain an array of pages");
+          }
+          internalPages = pages;
+          if (lastTabsState) window.updateChileTabs(lastTabsState);
+        })
+        .catch((error) => {
+          console.error("Could not load Chile internal pages:", error);
+        });
+
       function formatDisplayUrl(rawUrl) {
         if (!rawUrl) return "";
-        if (rawUrl.includes("chile_ui/search.html")) return "chile://home";
-        if (rawUrl.includes("chile_ui/results.html")) {
-          const qIdx = rawUrl.indexOf("?");
-          return "chile://search" + (qIdx !== -1 ? rawUrl.slice(qIdx) : "");
-        }
-        if (rawUrl.includes("chile_ui/settings.html")) return "chile://settings";
-        if (rawUrl.includes("chile_ui/welcome.html")) return "chile://welcome";
-        if (rawUrl.includes("chile_ui/about.html")) {
-          const qIdx = rawUrl.indexOf("?");
-          return "chile://about";
-        }
-        if (rawUrl.includes("chile_ui/text.html")) return "chile://text";
-        if (rawUrl.includes("chile_ui/changelog.html"))
-          return "chile://changelog";
-        if (rawUrl.includes("chile_ui/about.html")) return "chile://about";
+        const suffixIndex = rawUrl.search(/[?#]/);
+        const fileUrl = suffixIndex < 0 ? rawUrl : rawUrl.slice(0, suffixIndex);
+        const suffix = suffixIndex < 0 ? "" : rawUrl.slice(suffixIndex);
+        const page = internalPages.find((entry) => {
+          if (typeof entry.file_path !== "string") return false;
+          const filePath = entry.file_path.replace(/\\/g, "/").toLowerCase();
+          const normalizedUrl = fileUrl.replace(/\\/g, "/").toLowerCase();
+          return (
+            normalizedUrl.endsWith(`/chile_ui/${filePath}`) ||
+            normalizedUrl.endsWith(`/${filePath}`)
+          );
+        });
+        if (page && typeof page.path === "string") return page.path + suffix;
         return rawUrl;
       }
 
@@ -272,6 +291,7 @@
 
       // Called by C++ whenever tabs open, close, switch, or update title/URL
       window.updateChileTabs = function (state) {
+        lastTabsState = state;
         document.querySelectorAll(".tab-item").forEach((el) => el.remove());
 
         state.tabs.forEach((tab) => {

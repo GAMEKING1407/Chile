@@ -5,6 +5,7 @@
 
 #include "tests/cefsimple/ad_blocker.h"
 #include "tests/cefsimple/simple_handler.h"
+#include <cctype>
 #include <iomanip>
 
 #include <windows.h>
@@ -12,13 +13,17 @@
 #include <tlhelp32.h>
 
 #include <fstream>
+#include <iterator>
 #include <sstream>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "include/base/cef_callback.h"
 #include "include/cef_app.h"
 #include "include/cef_cookie.h"
 #include "include/cef_parser.h"
+#include "include/cef_values.h"
 #include "include/cef_version.h"
 #include "include/views/cef_browser_view.h"
 #include "include/views/cef_window.h"
@@ -29,6 +34,77 @@
 
 namespace
 {
+  const std::string kChileUiDirectory = "../chile_ui/";
+
+  struct InternalPage
+  {
+    std::string name;
+    std::string path;
+    std::string file_path;
+  };
+
+  std::string NormalizeInternalName(const std::string &name)
+  {
+    std::string normalized;
+    for (unsigned char character : name)
+    {
+      if (std::isalnum(character))
+      {
+        normalized += static_cast<char>(std::tolower(character));
+      }
+    }
+    return normalized;
+  }
+
+  std::vector<InternalPage> LoadInternalPages()
+  {
+    std::ifstream file(kChileUiDirectory + "json/internals.json", std::ios::binary);
+    if (!file)
+    {
+      OutputDebugStringA("Chile could not open chile_ui/json/internals.json\n");
+      return {};
+    }
+
+    std::string json((std::istreambuf_iterator<char>(file)),
+                     std::istreambuf_iterator<char>());
+    CefRefPtr<CefValue> value = CefParseJSON(json, JSON_PARSER_RFC);
+    if (!value || value->GetType() != VTYPE_LIST)
+    {
+      OutputDebugStringA("Chile could not parse chile_ui/json/internals.json\n");
+      return {};
+    }
+
+    std::vector<InternalPage> pages;
+    CefRefPtr<CefListValue> list = value->GetList();
+    for (size_t index = 0; index < list->GetSize(); ++index)
+    {
+      CefRefPtr<CefDictionaryValue> page = list->GetDictionary(index);
+      if (!page || page->GetType("name") != VTYPE_STRING ||
+          page->GetType("path") != VTYPE_STRING ||
+          page->GetType("file_path") != VTYPE_STRING)
+      {
+        continue;
+      }
+
+      InternalPage entry{
+          page->GetString("name").ToString(),
+          page->GetString("path").ToString(),
+          page->GetString("file_path").ToString()};
+      if (NormalizeInternalName(entry.name).empty() ||
+          entry.path.rfind("chile://", 0) != 0 ||
+          entry.path.find_first_of("?#") != std::string::npos ||
+          entry.file_path.empty() || entry.file_path[0] == '/' ||
+          entry.file_path[0] == '\\' ||
+          entry.file_path.find(':') != std::string::npos ||
+          entry.file_path.find("..") != std::string::npos)
+      {
+        continue;
+      }
+      pages.push_back(std::move(entry));
+    }
+    return pages;
+  }
+
   double GetChileMemoryMB()
   {
     double total_bytes = 0.0;
@@ -524,19 +600,39 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
                                 UU_SPACES | UU_URL_SPECIAL_CHARS_EXCEPT_PATH_SEPARATORS))
                             .ToString();
 
-      // Extract !bang anywhere in the query (supports "!yt ducks" and "ducks !yt")
+      const std::vector<InternalPage> internal_pages = LoadInternalPages();
       std::string bang, rest, word;
       std::istringstream iss(raw);
       while (iss >> word)
       {
-        if (bang.empty() &&
-            (word == "!yt" || word == "!gh" || word == "!w" || word == "!r" ||
-             word == "!g" || word == "!mdn" || word == "!text" ||
-             word == "!settings" || word == "!sys"))
+        std::string normalized_word = word;
+        std::transform(normalized_word.begin(), normalized_word.end(),
+                       normalized_word.begin(),
+                       [](unsigned char character)
+                       { return static_cast<char>(std::tolower(character)); });
+
+        bool is_internal_bang = false;
+        if (!normalized_word.empty() && normalized_word[0] == '!')
         {
-          bang = word;
+          const std::string name = NormalizeInternalName(normalized_word.substr(1));
+          for (const InternalPage &page : internal_pages)
+          {
+            if (NormalizeInternalName(page.name) == name)
+            {
+              is_internal_bang = true;
+              break;
+            }
+          }
         }
 
+        const bool is_search_bang =
+            normalized_word == "!yt" || normalized_word == "!gh" ||
+            normalized_word == "!w" || normalized_word == "!r" ||
+            normalized_word == "!g" || normalized_word == "!mdn";
+        if (bang.empty() && (is_search_bang || is_internal_bang))
+        {
+          bang = normalized_word;
+        }
         else
         {
           if (!rest.empty())
@@ -546,25 +642,17 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
       }
       std::string enc_rest = CefURIEncode(rest, false).ToString();
 
-      while (iss >> word)
+      auto internal_page = std::find_if(
+          internal_pages.begin(), internal_pages.end(),
+          [&bang](const InternalPage &page)
+          {
+            return bang == "!" + NormalizeInternalName(page.name);
+          });
+      if (internal_page != internal_pages.end())
       {
-        if (bang.empty() &&
-            (word == "!yt" || word == "!gh" || word == "!w" || word == "!r" ||
-             word == "!g" || word == "!mdn" || word == "!text" ||
-             word == "!settings" || word == "!sys" || word == "!change" ||
-             word == "!changelog"))
-        {
-          bang = word;
-        }
-        else
-        {
-          if (!rest.empty())
-            rest += " ";
-          rest += word;
-        }
+        active->GetMainFrame()->LoadURL(internal_page->path);
       }
-
-      if (bang == "!yt")
+      else if (bang == "!yt")
       {
         active->GetMainFrame()->LoadURL(
             rest.empty()
@@ -618,22 +706,6 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
                   "/en-US/search?q=" +
                       enc_rest);
       }
-      else if (bang == "!text")
-      {
-        active->GetMainFrame()->LoadURL("chile://text");
-      }
-      else if (bang == "!settings")
-      {
-        active->GetMainFrame()->LoadURL("chile://settings");
-      }
-      else if (bang == "!sys")
-      {
-        active->GetMainFrame()->LoadURL("chile://system");
-      }
-      else if (bang == "!change" || bang == "!changelog")
-      {
-        active->GetMainFrame()->LoadURL("chile://changelog");
-      }
       else if (raw.rfind("chile://", 0) == 0 || raw.rfind("http://", 0) == 0 ||
                raw.rfind("https://", 0) == 0 || raw.rfind("file://", 0) == 0)
       {
@@ -655,33 +727,25 @@ bool SimpleHandler::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
 
   const std::string base_dir = []() { wchar_t p[MAX_PATH]; GetFullPathNameW(L"../chile_ui/", MAX_PATH, p, nullptr); std::wstring w(p); std::replace(w.begin(), w.end(), L'\\', L'/'); if (!w.empty() && w.back() != L'/') w += L'/'; return "file:///" + std::string(w.begin(), w.end()); }();
 
-  if (url.rfind("chile://home", 0) == 0 ||
-      url.rfind("chile://newtab", 0) == 0)
+  if (url.rfind("chile://", 0) == 0)
   {
-    frame->LoadURL(base_dir + "search.html");
-    return true;
-  }
+    const std::vector<InternalPage> internal_pages = LoadInternalPages();
+    const size_t suffix_position = url.find_first_of("?#");
+    const std::string route =
+        suffix_position == std::string::npos ? url : url.substr(0, suffix_position);
+    const std::string suffix =
+        suffix_position == std::string::npos ? "" : url.substr(suffix_position);
 
-  if (url.rfind("chile://settings", 0) == 0)
-  {
-    frame->LoadURL(base_dir + "settings.html");
-    return true;
-  }
-
-  if (url.rfind("chile://changelog", 0) == 0 ||
-      url.rfind("chile://version", 0) == 0)
-  {
-    frame->LoadURL(base_dir + "changelog.html");
-    return true;
-  }
-
-  if (url.rfind("chile://search", 0) == 0)
-  {
-    size_t query_pos = url.find('?');
-    std::string query_part =
-        (query_pos != std::string::npos) ? url.substr(query_pos) : "";
-    frame->LoadURL(base_dir + "results.html" + query_part);
-    return true;
+    for (const InternalPage &page : internal_pages)
+    {
+      if (route == page.path)
+      {
+        std::string file_path = page.file_path;
+        std::replace(file_path.begin(), file_path.end(), '\\', '/');
+        frame->LoadURL(base_dir + file_path + suffix);
+        return true;
+      }
+    }
   }
 
   return false;

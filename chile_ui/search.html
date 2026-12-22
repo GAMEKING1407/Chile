@@ -395,7 +395,7 @@
       const homeSearchForm = document.getElementById("homeSearchForm");
       const homeInput = document.getElementById("homeInput");
 
-      homeSearchForm.addEventListener("submit", (e) => {
+      homeSearchForm.addEventListener("submit", async (e) => {
         e.preventDefault();
 
         const raw = homeInput.value.trim();
@@ -403,7 +403,7 @@
         if (!raw) return;
 
         if (window.resolveChileQuery) {
-          const dest = window.resolveChileQuery(raw);
+          const dest = await window.resolveChileQuery(raw);
 
           if (dest) {
             window.location.href = dest;

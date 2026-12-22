@@ -1,0 +1,27 @@
+[
+  {
+    "name": "home",
+    "path": "chile://home",
+    "file_path": "search.html"
+  },
+  {
+    "name": "newtab",
+    "path": "chile://newtab",
+    "file_path": "search.html"
+  },
+  {
+    "name": "welcome",
+    "path": "chile://welcome",
+    "file_path": "welcome.html"
+  },
+  {
+    "name": "settings",
+    "path": "chile://settings",
+    "file_path": "settings.html"
+  },
+  {
+    "name": "search",
+    "path": "chile://search",
+    "file_path": "results.html"
+  }
+]

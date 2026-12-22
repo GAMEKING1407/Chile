@@ -19,7 +19,8 @@ function sanitizeUrl(rawUrl) {
         const parsed = new URL(rawUrl, window.location.href);
         const allowed = ["http:", "https:", "file:"];
         if (allowed.includes(parsed.protocol)) return parsed.href;
-        return parsed.href === "chile://settings" ? parsed.href : null;
+        if (parsed.protocol === "chile:" && parsed.hostname) return parsed.href;
+        return null;
     } catch {
         return null;
     }
@@ -27,14 +28,14 @@ function sanitizeUrl(rawUrl) {
 
 document
 .getElementById("resultsSearchForm")
-.addEventListener("submit", (e) => {
+.addEventListener("submit", async (e) => {
     e.preventDefault();
     
     const search = input.value.trim();
     
     if (!search || search.length > 500) return;
     
-    const dest = window.resolveChileQuery(search);
+    const dest = await window.resolveChileQuery(search);
     
     if (typeof dest !== "string") return;
     

@@ -5,12 +5,27 @@ window.CHILE_BANGS = {
   "!r": "https://reddit.com" + "/search/?q=",
   "!g": "https://google.com" + "/search?q=",
   "!mdn": "https://mozilla.org" + "/en-US/search?q=",
-  "!change": "chile://changelog",
-  "!changelog": "chile://changelog",
-  "!settings": "chile://settings",
 };
 
-window.resolveChileQuery = function (rawInput) {
+window.CHILE_INTERNALS_READY = fetch("json/internals.json")
+  .then((response) => {
+    if (!response.ok) {
+      throw new Error(`Failed to load json/internals.json (${response.status})`);
+    }
+    return response.json();
+  })
+  .then((pages) => {
+    if (!Array.isArray(pages)) {
+      throw new Error("json/internals.json must contain an array of pages");
+    }
+    return pages;
+  })
+  .catch((error) => {
+    console.error("Could not load Chile internal pages:", error);
+    return [];
+  });
+
+window.resolveChileQuery = async function (rawInput) {
   const raw = rawInput.trim();
   if (!raw) return null;
 
@@ -23,6 +38,15 @@ window.resolveChileQuery = function (rawInput) {
     if (target.startsWith("chile://")) return target;
     return rest ? target + encodeURIComponent(rest) : new URL(target).origin;
   }
+
+  const internalPages = await window.CHILE_INTERNALS_READY;
+  const internalPage = internalPages.find(
+    (page) =>
+      typeof page.name === "string" &&
+      typeof page.path === "string" &&
+      `!${page.name.toLowerCase().replace(/[^a-z0-9]/g, "")}` === token,
+  );
+  if (internalPage) return internalPage.path;
 
   if (/^(https?:\/\/|chile:\/\/|file:\/\/)/i.test(raw)) return raw;
   if (/^[\w-]+(\.[\w-]+)+/.test(raw) && !raw.includes(" ")) {
