@@ -11,8 +11,8 @@ if (-not $env:LIB -or ($env:LIB -notmatch "Windows Kits")) {
 # 2. Kill any running instance (bootstrap.exe or Chile.exe)
 Stop-Process -Name "Chile", "bootstrap" -Force -ErrorAction SilentlyContinue
 
-# 3. Build both the DLL and the bootstrap executable
-cmake --build $buildDir --config Release --target Chile bootstrap
+# 3. Build the Chile target
+cmake --build $buildDir --config Release --target Chile
 
 # 4. Launch the app if the build succeeded
 if ($LASTEXITCODE -eq 0) {
