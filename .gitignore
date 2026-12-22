@@ -20,3 +20,5 @@ cef_binary_*/build/
 Thumbs.db
 .vs/
 *.user
+
+dist/
