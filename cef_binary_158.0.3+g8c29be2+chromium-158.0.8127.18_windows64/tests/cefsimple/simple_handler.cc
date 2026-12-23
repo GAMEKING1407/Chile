@@ -586,33 +586,11 @@ bool SimpleHandler::OnPreKeyEvent(CefRefPtr<CefBrowser> browser,
 
   if (event.windows_key_code == VK_F11)
   {
-    HWND child = browser->GetHost()->GetWindowHandle();
-    HWND root = child ? GetAncestor(child, GA_ROOT) : nullptr;
-    if (root)
+    if (auto browser_view = CefBrowserView::GetForBrowser(browser))
     {
-      static WINDOWPLACEMENT prev_wp = {sizeof(WINDOWPLACEMENT)};
-      DWORD style = GetWindowLong(root, GWL_STYLE);
-      if (style & WS_OVERLAPPEDWINDOW)
+      if (auto window = browser_view->GetWindow())
       {
-        MONITORINFO mi = {sizeof(mi)};
-        if (GetWindowPlacement(root, &prev_wp) &&
-            GetMonitorInfo(MonitorFromWindow(root, MONITOR_DEFAULTTOPRIMARY),
-                           &mi))
-        {
-          SetWindowLong(root, GWL_STYLE, style & ~WS_OVERLAPPEDWINDOW);
-          SetWindowPos(root, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top,
-                       mi.rcMonitor.right - mi.rcMonitor.left,
-                       mi.rcMonitor.bottom - mi.rcMonitor.top,
-                       SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
-        }
-      }
-      else
-      {
-        SetWindowLong(root, GWL_STYLE, style | WS_OVERLAPPEDWINDOW);
-        SetWindowPlacement(root, &prev_wp);
-        SetWindowPos(root, nullptr, 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
-                         SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        window->SetFullscreen(!window->IsFullscreen());
       }
     }
     return true;

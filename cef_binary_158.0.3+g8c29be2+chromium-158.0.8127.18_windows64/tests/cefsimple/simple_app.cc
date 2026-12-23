@@ -163,6 +163,7 @@ namespace
             SetWindowPlacement(hwnd, &wp);
           }
         }
+        window->SetFullscreen(true);
       }
 
       chile_tabs::TabManager::Get().CreateTab(initial_url_);
