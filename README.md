@@ -32,3 +32,8 @@ Note on **Windows SmartScreen**: Because Chile is an independent open-source pro
 
 * Chile is listed in [desktop-web-browsers](https://github.com/nerdyslacker/desktop-web-browsers/tree/main), a community-maintained directory of desktop web browsers.
 
+## BETA TESTING
+
+If you want to help betastest- ask me- either just download from the releases.
+
+**Or...** Contact me on discord- I'm @GAMEKING1407 on discord.
