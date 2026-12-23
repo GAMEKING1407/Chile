@@ -24,6 +24,108 @@
           Active: Chile Normal
         </div>
 
+        <h3>Custom theme</h3>
+        <p class="custom-theme-help">
+          Build a color theme.
+        </p>
+        <div class="custom-theme-editor">
+          <div class="custom-theme-colors">
+            <label class="theme-color-option" for="customAccentColor">
+              <span>
+                <strong>Accent</strong>
+                <small>Buttons, links, and highlights</small>
+              </span>
+              <input id="customAccentColor" type="color" value="#dc2626" disabled />
+            </label>
+            <label class="theme-color-option" for="customAccentHoverColor">
+              <span>
+                <strong>Accent hover</strong>
+                <small>Accent color on hover</small>
+              </span>
+              <input id="customAccentHoverColor" type="color" value="#b91c1c" disabled />
+            </label>
+            <label class="theme-color-option" for="customBackgroundColor">
+              <span>
+                <strong>Background</strong>
+                <small>Main page color</small>
+              </span>
+              <input id="customBackgroundColor" type="color" value="#fff5f5" disabled />
+            </label>
+            <label class="theme-color-option" for="customGradientColor">
+              <span>
+                <strong>Gradient end</strong>
+                <small>Second color in the background</small>
+              </span>
+              <input id="customGradientColor" type="color" value="#fee2e2" disabled />
+            </label>
+            <label class="theme-color-option" for="customSurfaceColor">
+              <span>
+                <strong>Panel</strong>
+                <small>Cards and settings surfaces</small>
+              </span>
+              <input id="customSurfaceColor" type="color" value="#ffffff" disabled />
+            </label>
+            <label class="theme-color-option" for="customSurfaceHoverColor">
+              <span>
+                <strong>Panel hover</strong>
+                <small>Cards and controls on hover</small>
+              </span>
+              <input id="customSurfaceHoverColor" type="color" value="#fff1f2" disabled />
+            </label>
+            <label class="theme-color-option" for="customBorderColor">
+              <span>
+                <strong>Border</strong>
+                <small>Outlines and separators</small>
+              </span>
+              <input id="customBorderColor" type="color" value="#fecaca" disabled />
+            </label>
+            <label class="theme-color-option" for="customTextColor">
+              <span>
+                <strong>Text</strong>
+                <small>Main text</small>
+              </span>
+              <input id="customTextColor" type="color" value="#450a0a" disabled />
+            </label>
+            <label class="theme-color-option" for="customMutedTextColor">
+              <span>
+                <strong>Muted text</strong>
+                <small>Secondary labels and hints</small>
+              </span>
+              <input id="customMutedTextColor" type="color" value="#991b1b" disabled />
+            </label>
+            <label class="theme-color-option" for="customLogoStartColor">
+              <span>
+                <strong>Logo gradient start</strong>
+                <small>Logo's first color</small>
+              </span>
+              <input id="customLogoStartColor" type="color" value="#ef4444" disabled />
+            </label>
+            <label class="theme-color-option" for="customLogoEndColor">
+              <span>
+                <strong>Logo gradient end</strong>
+                <small>Logo's second color</small>
+              </span>
+              <input id="customLogoEndColor" type="color" value="#b91c1c" disabled />
+            </label>
+          </div>
+          <label class="custom-gradient-toggle" for="customGradientEnabled">
+            <span>
+              <strong>Use a background gradient</strong>
+              <small>Blend the background color with the gradient end.</small>
+            </span>
+            <input id="customGradientEnabled" type="checkbox" checked disabled />
+          </label>
+          <div class="custom-theme-actions">
+            <button class="settings-action primary" id="applyCustomTheme" type="button" disabled>
+              Apply custom theme
+            </button>
+            <button class="settings-action" id="discardCustomTheme" type="button" disabled>
+              Discard changes
+            </button>
+          </div>
+          <p class="custom-theme-status" id="customThemeStatus" role="status" aria-live="polite"></p>
+        </div>
+
         <h3>Homepage layout</h3>
         <div class="layout-grid" id="layoutGrid"></div>
       </section>

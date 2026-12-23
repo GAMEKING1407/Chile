@@ -20,9 +20,10 @@
 
 body {
   min-height: 100vh;
-  background: radial-gradient(circle at top,
-      var(--bg-top) 0%,
-      var(--bg-bottom) 100%);
+  background: var(
+    --page-background,
+    radial-gradient(circle at top, var(--bg-top) 0%, var(--bg-bottom) 100%)
+  );
   background-attachment: fixed;
   color: var(--text-main);
   font-family: "Segoe UI", Arial, Helvetica, sans-serif;
@@ -780,6 +781,15 @@ header .logo {
   transform: scale(1.12);
 }
 
+.theme-dot-custom {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
 .theme-dot.active {
   border-color: var(--accent);
   box-shadow:
@@ -893,6 +903,151 @@ header .logo {
 .settings-save-status {
   min-height: 18px;
   margin-top: 12px;
+}
+
+.custom-theme-help {
+  margin-bottom: 14px;
+}
+
+.custom-theme-editor {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-top);
+}
+
+.custom-theme-colors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.theme-color-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.theme-color-option span,
+.custom-gradient-toggle span {
+  display: grid;
+  gap: 4px;
+}
+
+.theme-color-option strong,
+.custom-gradient-toggle strong {
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+.theme-color-option small,
+.custom-gradient-toggle small {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.theme-color-option input[type="color"] {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.theme-color-option input[type="color"]:focus-visible,
+.custom-gradient-toggle input:focus-visible,
+.settings-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.theme-color-option input:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.custom-gradient-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.custom-gradient-toggle input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  accent-color: var(--accent);
+}
+
+.custom-theme-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.settings-action {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.settings-action:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.settings-action.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.settings-action.primary:hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+  color: var(--surface);
+}
+
+.custom-theme-status {
+  min-height: 18px;
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 650px) {
+  .custom-theme-colors {
+    grid-template-columns: 1fr;
+  }
+
+  .theme-color-option {
+    padding: 10px;
+  }
 }
 
 /* --- Homepage Layout Presets (json/layout_presets.json) --- */
